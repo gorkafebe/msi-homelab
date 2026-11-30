@@ -1,7 +1,8 @@
 # 14 — Garmin module
 
-**Status:** planned on the real server. Verified with invented data and without
-network: the demo (`make demo`), the offline tests (`make garmin-test`).
+**Status:** verified on the real server (2026-11-30): login, fetcher, a bulk
+load of four weeks, backup and restore test. Not verified yet: the token
+refresh when the access token expires ([GARMIN.md](../GARMIN.md#token-compatibility)).
 
 The module adds InfluxDB, the garmin-grafana fetcher and a "Garmin" folder to
 the same Grafana. Health data stays on the machine.

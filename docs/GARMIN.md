@@ -12,9 +12,12 @@ same Grafana as the server's health, stored only on your machine.
 > data export ([below](#the-official-export-the-account-safe-alternative)).
 > Nothing here is medical advice.
 
-**Status:** planned on the real server. Verified without a Garmin account: the
-demo with invented data (`make demo`) and the offline tests (`make garmin-test`).
-Everything that needs a real account is **not verified**.
+**Status:** running on the real server since 2026-11-30. Verified there: the
+one-attempt login (a wrong password was refused once, without lock-out; the
+next attempt saved the tokens), the fetcher using those tokens, a bulk load of
+four weeks, the nightly backup and the restore test of the InfluxDB data.
+**Not verified yet:** the token refresh when the access token expires (see
+[Token compatibility](#token-compatibility)).
 
 ## What runs
 
@@ -84,8 +87,30 @@ docker compose -p <project> -f compose.yaml -f ../garmin/compose.garmin.yaml res
 docker compose -p <project> -f compose.yaml -f ../garmin/compose.garmin.yaml logs -f garmin-fetch
 ```
 
-The first run fetches the last 7 days. Older history can be loaded later with
-the upstream bulk options (`MANUAL_START_DATE`), slowly.
+The first run fetches the last 7 days **counted back from now**. If the watch
+has not synced for longer than that, the fetcher finds nothing new until it
+does; load the older days as below.
+
+### Load older history
+
+The fetcher's bulk mode fetches a date range day by day (5 s pause between
+days) and then **exits** — which the wrapper would treat as a failure and turn
+into a hold. Run it as a separate one-shot container instead, with the normal
+fetcher stopped so the two never use the session tokens at the same time; no
+login is made:
+
+```sh
+cd stacks/monitoring
+docker stop <project>-garmin-fetch-1
+docker compose -p <project> --env-file ../../.env -f compose.yaml -f ../garmin/compose.garmin.yaml \
+  run -d --no-deps --name garmin-bulk -e MANUAL_START_DATE=YYYY-MM-DD -e MANUAL_END_DATE=YYYY-MM-DD \
+  --entrypoint python garmin-fetch garmin_grafana/garmin_fetch.py
+docker logs -f garmin-bulk          # ends with "Bulk update success"
+docker rm garmin-bulk && docker start <project>-garmin-fetch-1
+```
+
+Four weeks took under four minutes on 2026-11-30, without a single 429. The
+normal fetcher then resumes from the newest point in InfluxDB.
 
 ### If the login fails: 429 / 427, wrong password, bot challenge
 
@@ -124,16 +149,17 @@ docker compose -p <project> -f compose.yaml -f ../garmin/compose.garmin.yaml res
 
 (A successful `garmin-login` removes the marker by itself.)
 
-## Token compatibility (read, not verified)
+## Token compatibility
 
 The login uses garminconnect **0.3.20** (its changelog says it fixed the mobile
 login that returned 429 from April); the fetcher keeps garmin-grafana's
 **0.3.7**. Reading both versions' source code: they store the same file
 (`<dir>/garmin_tokens.json`), with the same three keys (`di_token`,
 `di_refresh_token`, `di_client_id`), and refresh at the same endpoint with the
-same client IDs. Whether Garmin accepts a 0.3.7 refresh of a 0.3.20 token has
-**not** been tested — it needs a real account. If it fails, the fetcher holds
-and the logs say so.
+same client IDs. **Verified 2026-11-30:** 0.3.7 uses the tokens saved by
+0.3.20 for every API call. **Not verified yet:** whether Garmin accepts a 0.3.7
+refresh of a 0.3.20 token when the access token expires. If it fails, the
+fetcher holds and the logs say so.
 
 ## Delete the tokens
 

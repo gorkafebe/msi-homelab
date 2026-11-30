@@ -63,9 +63,8 @@ The Garmin module uses **unofficial** access
 official data export is the safe alternative ([GARMIN.md](docs/GARMIN.md)). Not
 medical advice.
 
-**Not verified:** anything needing a real Garmin account (login, token renewal,
-real data); that no port answers from the internet over IPv6. No alerts or
-off-site backups yet.
+**Not verified:** the Garmin token renewal (login and real data are); that no
+port answers from the internet over IPv6. No alerts or off-site backups yet.
 
 ## History and credits
 

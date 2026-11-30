@@ -149,9 +149,15 @@ if [ -d "$data/influxdb" ]; then
     -e INFLUXDB_REPORTING_DISABLED=true -e INFLUXDB_HTTP_LOG_ENABLED=false \
     -v "$data/influxdb:/backup:ro" "$INFLUXDB_IMAGE" >/dev/null
   wait_for docker exec "$P-influx" curl -sf http://127.0.0.1:8086/ping || die "InfluxDB: throwaway server did not start"
-  docker exec "$P-influx" influxd restore -portable -host 127.0.0.1:8088 /backup >/dev/null \
+  # As root: the restored files keep your uid and mode 600, and the image runs
+  # as its own user. Only this client reads them; it sends them over loopback.
+  docker exec -u 0 "$P-influx" influxd restore -portable -host 127.0.0.1:8088 /backup >/dev/null \
     || die "InfluxDB: restore failed"
   dbs=$(docker exec "$P-influx" influx -host 127.0.0.1 -port 8086 -format csv -execute 'SHOW DATABASES' | awk -F, 'NR > 1 && $2 != "_internal" { print $2 }' | tr '\n' ' ')
   [ -n "$dbs" ] || die "InfluxDB: no database after restore"
-  log "InfluxDB: restored database(s): $dbs"
+  for db in $dbs; do
+    m=$(docker exec "$P-influx" influx -host 127.0.0.1 -port 8086 -database "$db" -format csv -execute 'SHOW MEASUREMENTS' | awk 'NR > 1' | wc -l)
+    [ "$m" -gt 0 ] || die "InfluxDB: $db restored empty"
+    log "InfluxDB: $db restored, $m measurement(s)"
+  done
 fi

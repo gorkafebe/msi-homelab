@@ -93,7 +93,8 @@ Then, one part at a time:
   `docker compose -p <project> start <service>`.
 - **InfluxDB:** into the running server, database by database:
   `docker cp ~/restore/data/influxdb <influxdb container>:/tmp/r` and
-  `docker exec <influxdb container> influxd restore -portable -host 127.0.0.1:8088 /tmp/r`
+  `docker exec -u 0 <influxdb container> influxd restore -portable -host 127.0.0.1:8088 /tmp/r`
+  (as root: the copied files are not readable by the image's own user)
   (it refuses to overwrite an existing database: drop it first, or restore
   with `-db GarminStats -newdb GarminStats_restored`).
 - **PostgreSQL:** `pg_restore --clean --if-exists -d <database>` inside the
