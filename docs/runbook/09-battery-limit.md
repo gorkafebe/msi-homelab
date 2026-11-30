@@ -1,8 +1,9 @@
 # 09 — Battery charge limit with msi-ec
 
 **Status:** verified (limit set 2026-11-02, re-checked 2026-11-03; the boot unit
-ran at a real boot and left 50/60 on 2026-11-26). **Not verified:** after a
-cold boot with all power removed, a fully drained battery or a BIOS update.
+ran at a real boot and left 50/60 on 2026-11-26; still 50/60 after a cold boot
+without mains on 2026-11-30, [page 16](16-reboot-tests.md)). **Not verified:**
+after a fully drained battery or a BIOS update.
 
 ## Goal
 

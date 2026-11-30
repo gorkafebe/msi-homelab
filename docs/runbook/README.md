@@ -34,14 +34,14 @@ Dates refer to the original setup in November 2026 (Ubuntu Server 24.04.5 LTS).
 | 06 | [Time zone](06-time-zone.md) | verified (one loose end: to confirm) |
 | 07 | [Docker Engine and Compose from Docker's repository](07-docker.md) | verified |
 | 08 | [Firewall and the Docker/ufw problem](08-firewall-docker.md) | procedure |
-| 09 | [Battery charge limit with msi-ec](09-battery-limit.md) | verified (cold boot: not verified) |
+| 09 | [Battery charge limit with msi-ec](09-battery-limit.md) | verified (also after a cold boot; drained battery: not verified) |
 | 10 | [Secure Boot and the Machine Owner Key](10-secure-boot-mok.md) | verified |
 | 11 | [The NVIDIA GPU: leave it off](11-gpu-power.md) | verified |
 | 12 | [Tailscale: private access to the panel](12-tailscale.md) | procedure |
 | 13 | [Monitoring panel (stacks/monitoring)](13-monitoring.md) | verified (runs from this repository since 2026-11-30) |
 | 14 | [Garmin module](14-garmin.md) | planned (demo verified) |
 | 15 | [Backups](15-backups.md) | verified locally (nightly backup and restore test, 2026-11-30); off-site: planned |
-| 16 | [Reboot, cold-boot and on-battery tests](16-reboot-tests.md) | planned |
+| 16 | [Reboot, cold-boot and on-battery tests](16-reboot-tests.md) | verified (2026-11-30; outside access over IPv6: not verified) |
 | 17 | [Password store (pass)](17-password-store.md) | verified |
 
 Why each choice was made, with the alternatives: [docs/decisions/](../decisions/).

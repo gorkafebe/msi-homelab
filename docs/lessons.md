@@ -41,6 +41,16 @@ whether a second `timedatectl set-timezone` aligns both.
 *Source: P-42.* The server had silently moved to Wi-Fi. **Fix:** the panel shows link state,
 "Active uplink" and link-change counters.
 
+### Every boot waited two minutes for an unplugged cable
+With the cable unplugged, `systemd-analyze` showed 2 min 4 s in user space and
+`systemd-networkd-wait-online` failed at every boot; containers started 127 s
+after it. **Cause:** only the Wi-Fi was marked `optional`. **Fix:** a netplan
+file that marks the cable optional too: boot 33 s, containers at 11 s
+([runbook 03](runbook/03-network-wifi.md#when-the-cable-is-unplugged)). With
+netplan 1.1 the fix is invisible where you would look first (`networkctl`
+still says "Required For Online: yes"); netplan instead stops pulling the
+wait into the boot. Verified with a reboot and a cold boot.
+
 ### Load average about 1 at idle
 *Source: P-25.* USB power-management kernel threads sit in uninterruptible state (`D`), which
 counts towards load without using CPU. No effect measured. Open.

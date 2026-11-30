@@ -58,6 +58,29 @@ With netplan the Wi-Fi service is `netplan-wpa-<interface>`, not
 - 5 GHz networks not seen: add `regulatory-domain: <CC>` (your country code)
   under the interface.
 
+## When the cable is unplugged
+
+With the cable unplugged, every boot waited **2 minutes** for it
+(`systemd-networkd-wait-online` timed out and stayed `failed`) and every
+container started that much later. The cable is still the main connection, so
+it stays configured, but the boot must not depend on it: copy
+[host/netplan/55-cable-optional.yaml](../../host/netplan/55-cable-optional.yaml)
+to `/etc/netplan/55-cable-optional.yaml` (mode 600), replace the placeholder,
+and `sudo netplan try`. Done and verified on 2026-11-30: boot 2 min 27 s → 33 s
+([page 16](16-reboot-tests.md)).
+
+How to check it: with netplan 1.1 (Ubuntu 24.04) `optional: true` does **not**
+appear in the generated `/run/systemd/network/*.network` files, and
+`networkctl status <cable-interface>` still says `Required For Online: yes`.
+What changes is that netplan stops linking the wait into the boot:
+
+```sh
+ls /run/systemd/generator/network-online.target.wants/ 2>/dev/null   # empty or missing: no wait
+systemctl show -p ActiveState systemd-networkd-wait-online.service    # inactive after the next boot
+```
+
+When the cable is plugged in again it takes over by itself (lower route metric).
+
 ## Addresses can change
 
 Both addresses come from the router's DHCP. Either reserve one per interface in
@@ -69,4 +92,5 @@ server by name through Tailscale ([page 12](12-tailscale.md)).
 
 ```sh
 sudo rm /etc/netplan/60-wifi.yaml && sudo netplan apply
+sudo rm /etc/netplan/55-cable-optional.yaml && sudo netplan apply   # the boot waits for the cable again
 ```

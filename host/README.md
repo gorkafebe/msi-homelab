@@ -6,6 +6,7 @@ values**: replace every `<...>` on the machine, never in this repository.
 
 | Template | Goes to (on the server) | Mode | Runbook page |
 |---|---|---|---|
+| [netplan/55-cable-optional.yaml](netplan/55-cable-optional.yaml) | `/etc/netplan/55-cable-optional.yaml` | `600` | [03](../docs/runbook/03-network-wifi.md) |
 | [netplan/60-wifi.yaml](netplan/60-wifi.yaml) | `/etc/netplan/60-wifi.yaml` | `600` (holds the Wi-Fi password) | [03](../docs/runbook/03-network-wifi.md) |
 | [ssh/99-hardening.conf](ssh/99-hardening.conf) | `/etc/ssh/sshd_config.d/99-hardening.conf` | `644` | [04](../docs/runbook/04-ssh.md) |
 | [logind/50-server-lid.conf](logind/50-server-lid.conf) | `/etc/systemd/logind.conf.d/50-server-lid.conf` | `644` | [05](../docs/runbook/05-headless.md) |

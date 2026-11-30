@@ -64,7 +64,8 @@ official data export is the safe alternative ([GARMIN.md](docs/GARMIN.md)). Not
 medical advice.
 
 **Not verified:** anything needing a real Garmin account (login, token renewal,
-real data); the battery limit after a cold boot. No alerts or off-site backups yet.
+real data); that no port answers from the internet over IPv6. No alerts or
+off-site backups yet.
 
 ## History and credits
 

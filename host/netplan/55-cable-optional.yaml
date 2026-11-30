@@ -1,0 +1,14 @@
+# /etc/netplan/55-cable-optional.yaml  (mode 600, like every netplan file)
+#
+# The boot does not wait for the cable. Without this, a boot with the cable
+# unplugged waits 2 minutes (systemd-networkd-wait-online times out and stays
+# "failed"), and every container starts that much later.
+# The cable is still the main connection: netplan merges this file with the
+# installer's 50-cloud-init.yaml, which keeps its DHCP setup, and when the
+# cable is plugged in its lower route metric (100) wins over Wi-Fi (600).
+# Apply with `sudo netplan try`.
+network:
+  version: 2
+  ethernets:
+    <cable-interface>:         # e.g. enp4s0; see `ip -br link`
+      optional: true

@@ -16,5 +16,5 @@ and re-apply it at boot with a oneshot unit.
 integrity); remove the battery (loses the bridge over short power cuts).
 
 **Consequences.** An out-of-tree module that must rebuild on every kernel
-update ([runbook 09](../runbook/09-battery-limit.md)). Not verified after a
-cold boot.
+update ([runbook 09](../runbook/09-battery-limit.md)). Verified after a cold
+boot without mains (2026-11-30); not after a fully drained battery.
