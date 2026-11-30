@@ -38,7 +38,7 @@ Dates refer to the original setup in November 2026 (Ubuntu Server 24.04.5 LTS).
 | 10 | [Secure Boot and the Machine Owner Key](10-secure-boot-mok.md) | verified |
 | 11 | [The NVIDIA GPU: leave it off](11-gpu-power.md) | verified |
 | 12 | [Tailscale: private access to the panel](12-tailscale.md) | procedure |
-| 13 | [Monitoring panel (stacks/monitoring)](13-monitoring.md) | verified on the original deployment; this repository's copy: not started for real |
+| 13 | [Monitoring panel (stacks/monitoring)](13-monitoring.md) | verified (runs from this repository since 2026-11-30) |
 | 14 | [Garmin module](14-garmin.md) | planned (demo verified) |
 | 15 | [Backups](15-backups.md) | planned |
 | 16 | [Reboot, cold-boot and on-battery tests](16-reboot-tests.md) | planned |

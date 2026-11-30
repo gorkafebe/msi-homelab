@@ -1,10 +1,10 @@
 # 13 — Monitoring panel (stacks/monitoring)
 
-**Status:** the original deployment runs and was verified (2026-11-02 to
-2026-11-05: all services healthy, Prometheus growing about 15.5 MB per day).
-This repository's copy: `docker compose config` verified with `.env.example`
-for every profile; **not started for real** (it uses the same host ports as
-the running panel).
+**Status:** verified. The panel first ran from a private folder (2026-11-02 to
+2026-11-05: all services healthy, Prometheus growing about 15.5 MB per day) and
+runs from this repository since 2026-11-30, with every profile on: all services
+healthy, every target up, history since 2026-11-02 kept, listeners on
+`127.0.0.1` only.
 
 ## Goal
 
@@ -49,19 +49,22 @@ original keys (`prometheus-data`, `grafana-data`, `textfile-gen`), so running
 it **under the same project name** reuses the existing volumes: Compose only
 recreates the containers ([decision 0024](../decisions/0024-adopt-existing-volumes.md)).
 
-1. Back up the two persistent volumes (stops nothing by itself; it refuses
-   while they are in use):
+Done this way on 2026-11-30 (about one minute without panel):
+
+1. Prepare, with the old panel still running: copy the old `.env` to the
+   repository root and run `scripts/init-env.sh` (it only adds missing keys, so
+   the Grafana password in the volume still matches); set
+   `COMPOSE_PROFILES=pvpc,apphealth`; copy the old `experiments.*` files into
+   `stacks/monitoring/textfile/`; list the app's health URLs in
+   `prometheus/targets/apphealth.yml`.
+2. Stop the old containers and back up the two persistent volumes (the script
+   refuses while they are in use):
 
    ```sh
-   docker compose -p <project> stop
+   docker stop $(docker ps -q --filter label=com.docker.compose.project=<project>)
    scripts/backup-volumes.sh <project> ~/backups
    ```
 
-2. Copy the old `.env` next to `.env.example` and let `scripts/init-env.sh` add
-   any missing keys (it never changes existing ones, so the Grafana password in
-   the volume still matches). Copy the host textfile folder
-   (`experiments.*`) into `stacks/monitoring/textfile/` or point
-   `TEXTFILE_HOST_DIR` at it.
 3. Start from this repository under the same name:
 
    ```sh
@@ -69,15 +72,17 @@ recreates the containers ([decision 0024](../decisions/0024-adopt-existing-volum
    docker compose -p <project> --env-file ../../.env up -d
    ```
 
-4. Check: `docker compose -p <project> ps`, the dashboard still shows the days
-   before the move, `ss -tlnp` shows only `127.0.0.1` listeners.
+4. Check with the commands under [Verify](#verify), plus: the dashboard still
+   shows the days before the move. Then delete the old folder.
 
-**Roll back:** `docker compose -p <project> -f <old folder>/compose.yaml up -d`
-— the same volumes, the old configuration.
+**Roll back:** restore the two archives from step 2 ([page 15](15-backups.md))
+and start the previous configuration under the same name.
 
 Visible effects of the move: the `instance` label becomes `msi`, so for up to
 30 days some legends show the old and the new name side by side; the app-health
-legend shows URL paths; backup metrics are named `homelab_backup_*`.
+legend shows URL paths; backup metrics are named `homelab_backup_*`. The
+dashboard moves to the folder "Server (MSI)"; the old, now empty folder stays in
+Grafana until you delete it in the UI (Dashboards → the old folder → Delete).
 
 ## Everyday commands (from stacks/monitoring)
 

@@ -1,6 +1,6 @@
 # 0024 — The repository adopts the running panel's volumes
 
-**Status:** in force (chosen 2026-11-26; the move itself is the owner's step).
+**Status:** in force (chosen 2026-11-26; carried out 2026-11-30).
 
 **Context.** The panel already runs from a private folder; its Prometheus
 history and Grafana database live in volumes named `<project>_<key>`. A
