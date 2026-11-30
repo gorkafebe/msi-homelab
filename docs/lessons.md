@@ -85,6 +85,16 @@ A test InfluxDB on a tmpfs never finished its init: `mkdir /var/lib/influxdb/met
 permission denied`. **Fix:** `--tmpfs /var/lib/influxdb:uid=1500,gid=1500`.
 (Named volumes copy the image folder's owner and do not have this problem.)
 
+### The fetcher's writer account could not read
+On the first real start the fetcher logged `403 ... garmin_writer not
+authorized ... requires READ on GarminStats`. **Cause:** the image's
+`INFLUXDB_WRITE_USER` gets WRITE only, but the fetcher reads the last stored
+point to know where to resume. The first fix, `GRANT READ`, took WRITE away:
+InfluxDB 1.x keeps one privilege per user and database. **Fix:** `GRANT ALL`
+on that database only, run at first start by an init script
+(`stacks/garmin/influxdb/`). The offline tests could not see it: they never
+reach a real Garmin account. Verified on the server and in a throwaway InfluxDB.
+
 ### The InfluxDB init script uses port 8086, whatever you configure
 The official 1.x entrypoint starts a temporary server on `127.0.0.1:8086` to
 create users. A second InfluxDB on another port, next to a real one on 8086,

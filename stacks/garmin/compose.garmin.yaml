@@ -45,6 +45,13 @@ services:
       INFLUXDB_READ_USER_PASSWORD: ${INFLUXDB_READ_PASSWORD:?run scripts/init-env.sh first}
     volumes:
       - influxdb-data:/var/lib/influxdb
+      # Run once, when an EMPTY volume is initialised, after the accounts
+      # above exist: the image gives the writer WRITE only, but the fetcher
+      # also READS the database to know where it stopped (without it, every
+      # restart refetches 7 days and logs a 403). InfluxDB 1.x keeps ONE
+      # privilege per user and database, so this is ALL, not READ added to
+      # WRITE. Still not an admin, and only on GarminStats.
+      - ../garmin/influxdb/10-writer-can-read.iql:/docker-entrypoint-initdb.d/10-writer-can-read.iql:ro
     healthcheck:
       # /ping answers without a login.
       test: ["CMD", "curl", "-sf", "-o", "/dev/null", "http://127.0.0.1:${INFLUXDB_PORT:-8086}/ping"]

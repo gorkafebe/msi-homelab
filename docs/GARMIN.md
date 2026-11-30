@@ -20,7 +20,7 @@ Everything that needs a real account is **not verified**.
 
 | Piece | What it does | Network |
 |---|---|---|
-| `influxdb` (1.11.8) | stores the time series; authentication on; three accounts: admin, writer (fetcher), **read-only reader** (Grafana) | HTTP `127.0.0.1:8086`, backup RPC `127.0.0.1:8088` |
+| `influxdb` (1.11.8) | stores the time series; authentication on; three accounts: admin, writer (fetcher: read and write on `GarminStats` only, it reads to know where it stopped), **read-only reader** (Grafana) | HTTP `127.0.0.1:8086`, backup RPC `127.0.0.1:8088` |
 | `garmin-fetch` | garmin-grafana's fetcher, built from a pinned commit; every 5 minutes asks Garmin for new data and writes it | outbound to Garmin; InfluxDB on loopback |
 | `garmin-login` | **one-shot**, run by hand once: makes the first login and saves session tokens | outbound only (bridge network) |
 | Grafana (existing) | gets an InfluxDB datasource and a "Garmin" folder | unchanged: `127.0.0.1:3000` |
@@ -42,6 +42,17 @@ docker compose -p <project> -f compose.yaml -f ../garmin/compose.garmin.yaml ps
 
 `garmin-fetch` will show **unhealthy** and log `HOLD: no token file at ...`:
 correct — it waits for the first login and makes no request meanwhile.
+
+**Installed before 2026-11-30?** The writer then has WRITE only, and the
+fetcher logs `403 ... requires READ on GarminStats` at every start (and
+refetches the last 7 days). Give it ALL on that database once — in InfluxDB
+1.x a GRANT **replaces** the previous privilege, so READ alone would take
+WRITE away:
+
+```sh
+docker exec <project>-influxdb-1 sh -c 'influx -host 127.0.0.1 -port "${INFLUXDB_HTTP_BIND_ADDRESS##*:}" \
+  -username admin -password "$INFLUXDB_ADMIN_PASSWORD" -execute "GRANT ALL ON GarminStats TO garmin_writer"'
+```
 
 ## The first login — once, by hand
 
