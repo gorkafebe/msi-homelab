@@ -43,6 +43,7 @@ Dates refer to the original setup in November 2026 (Ubuntu Server 24.04.5 LTS).
 | 15 | [Backups](15-backups.md) | verified locally (nightly backup and restore test, 2026-11-30); off-site: planned |
 | 16 | [Reboot, cold-boot and on-battery tests](16-reboot-tests.md) | verified (2026-11-30; outside access over IPv6: not verified) |
 | 17 | [Password store (pass)](17-password-store.md) | verified |
+| 18 | [Alerts](18-alerts.md) | rules verified in a throwaway Grafana; not enabled yet (channel to choose) |
 
 Why each choice was made, with the alternatives: [docs/decisions/](../decisions/).
 What went wrong on the way: [docs/lessons.md](../lessons.md).

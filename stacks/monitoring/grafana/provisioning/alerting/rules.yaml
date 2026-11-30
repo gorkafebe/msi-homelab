@@ -1,0 +1,369 @@
+# Alert rules, provisioned from git (decision 0033, runbook page 18).
+#
+# Grafana evaluates them every minute against Prometheus. Each rule: a query
+# (A) that returns the measured value, and a threshold (C) on it; "for" is how
+# long the condition must hold before the alert fires. Texts carry numbers and
+# component names only — never personal data — because the notification
+# channel is usually a third party.
+#
+# In provisioning files Grafana replaces $NAME with environment variables, so
+# the template variables in the texts are written $labels / $values.
+apiVersion: 1
+
+groups:
+  - orgId: 1
+    name: server
+    folder: Alerts
+    interval: 1m
+    rules:
+      - uid: cpu-hot
+        title: CPU hot for 10 minutes
+        condition: C
+        for: 10m
+        noDataState: OK
+        execErrState: Error
+        labels: {severity: warning}
+        annotations:
+          summary: 'CPU package at {{ printf "%.0f" $values.A.Value }} °C for 10 minutes (threshold 90 °C).'
+        data:
+          - refId: A
+            relativeTimeRange: {from: 300, to: 0}
+            datasourceUid: prometheus
+            model: {refId: A, instant: true, expr: 'max(node_hwmon_temp_celsius{chip="platform_coretemp_0",sensor="temp1"})'}
+          - refId: C
+            datasourceUid: __expr__
+            model: {refId: C, type: threshold, expression: A, conditions: [{evaluator: {type: gt, params: [90]}}]}
+
+      - uid: nvme-hot
+        title: NVMe disk hot for 10 minutes
+        condition: C
+        for: 10m
+        noDataState: OK
+        execErrState: Error
+        labels: {severity: warning}
+        annotations:
+          summary: 'NVMe disk at {{ printf "%.0f" $values.A.Value }} °C for 10 minutes (threshold 70 °C).'
+        data:
+          - refId: A
+            relativeTimeRange: {from: 300, to: 0}
+            datasourceUid: prometheus
+            model: {refId: A, instant: true, expr: 'max(node_hwmon_temp_celsius{chip="nvme_nvme0",sensor="temp1"})'}
+          - refId: C
+            datasourceUid: __expr__
+            model: {refId: C, type: threshold, expression: A, conditions: [{evaluator: {type: gt, params: [70]}}]}
+
+      - uid: disk-low
+        title: Root disk below 20 % free
+        condition: C
+        for: 30m
+        noDataState: OK
+        execErrState: Error
+        labels: {severity: warning}
+        annotations:
+          summary: 'Root filesystem has {{ printf "%.0f" $values.A.Value }} % free (threshold 20 %).'
+        data:
+          - refId: A
+            relativeTimeRange: {from: 300, to: 0}
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              expr: >-
+                100 * min(node_filesystem_avail_bytes{mountpoint="/"} / node_filesystem_size_bytes{mountpoint="/"})
+          - refId: C
+            datasourceUid: __expr__
+            model: {refId: C, type: threshold, expression: A, conditions: [{evaluator: {type: lt, params: [20]}}]}
+
+      - uid: disk-full-in-7d
+        title: Root disk full within 7 days at the current rate
+        condition: C
+        for: 1h
+        noDataState: OK
+        execErrState: Error
+        labels: {severity: warning}
+        annotations:
+          summary: 'At the rate of the last 6 hours the root filesystem fills up within 7 days.'
+        data:
+          - refId: A
+            relativeTimeRange: {from: 21600, to: 0}
+            datasourceUid: prometheus
+            model: {refId: A, instant: true, expr: 'min(predict_linear(node_filesystem_avail_bytes{mountpoint="/"}[6h], 7*24*3600))'}
+          - refId: C
+            datasourceUid: __expr__
+            model: {refId: C, type: threshold, expression: A, conditions: [{evaluator: {type: lt, params: [0]}}]}
+
+      - uid: on-battery
+        title: Running on battery (mains lost?)
+        condition: C
+        for: 2m
+        noDataState: OK
+        execErrState: Error
+        labels: {severity: critical}
+        annotations:
+          summary: 'The charger has been disconnected for 2 minutes: a power cut, or the cable came out.'
+        data:
+          - refId: A
+            relativeTimeRange: {from: 300, to: 0}
+            datasourceUid: prometheus
+            model: {refId: A, instant: true, expr: 'max(node_power_supply_online{power_supply="ADP1"})'}
+          - refId: C
+            datasourceUid: __expr__
+            model: {refId: C, type: threshold, expression: A, conditions: [{evaluator: {type: lt, params: [1]}}]}
+
+      - uid: battery-limit-lost
+        title: Battery charge limit is not 50/60
+        condition: C
+        for: 10m
+        noDataState: OK
+        execErrState: Error
+        labels: {severity: warning}
+        annotations:
+          summary: 'The battery charge thresholds are no longer 50/60 % (runbook page 09).'
+        data:
+          - refId: A
+            relativeTimeRange: {from: 300, to: 0}
+            datasourceUid: prometheus
+            # 0 when both thresholds are right; any other value means drift.
+            model:
+              refId: A
+              instant: true
+              expr: >-
+                abs(max(msi_battery_charge_threshold_percent{edge="end"}) - 60) +
+                abs(max(msi_battery_charge_threshold_percent{edge="start"}) - 50)
+          - refId: C
+            datasourceUid: __expr__
+            model: {refId: C, type: threshold, expression: A, conditions: [{evaluator: {type: gt, params: [0]}}]}
+
+      - uid: gpu-awake
+        title: NVIDIA GPU awake for 15 minutes
+        condition: C
+        for: 15m
+        noDataState: OK
+        execErrState: Error
+        labels: {severity: info}
+        annotations:
+          summary: 'The discrete GPU has not been powered off (D3cold) for 15 minutes; something keeps using it and it costs several watts.'
+        data:
+          - refId: A
+            relativeTimeRange: {from: 300, to: 0}
+            datasourceUid: prometheus
+            model: {refId: A, instant: true, expr: 'min(msi_pci_power_state{role="gpu",state="D3cold"})'}
+          - refId: C
+            datasourceUid: __expr__
+            model: {refId: C, type: threshold, expression: A, conditions: [{evaluator: {type: lt, params: [1]}}]}
+
+      - uid: security-updates-waiting
+        title: Security updates waiting for 3 days
+        condition: C
+        for: 72h
+        noDataState: OK
+        execErrState: Error
+        labels: {severity: info}
+        annotations:
+          summary: '{{ printf "%.0f" $values.A.Value }} security update(s) pending for 3 days.'
+        data:
+          - refId: A
+            relativeTimeRange: {from: 300, to: 0}
+            datasourceUid: prometheus
+            model: {refId: A, instant: true, expr: 'max(msi_apt_security_updates_pending)'}
+          - refId: C
+            datasourceUid: __expr__
+            model: {refId: C, type: threshold, expression: A, conditions: [{evaluator: {type: gt, params: [0]}}]}
+
+      - uid: reboot-required
+        title: Reboot required for 3 days
+        condition: C
+        for: 72h
+        noDataState: OK
+        execErrState: Error
+        labels: {severity: info}
+        annotations:
+          summary: 'An installed update has been waiting for a reboot for 3 days.'
+        data:
+          - refId: A
+            relativeTimeRange: {from: 300, to: 0}
+            datasourceUid: prometheus
+            model: {refId: A, instant: true, expr: 'max(msi_reboot_required)'}
+          - refId: C
+            datasourceUid: __expr__
+            model: {refId: C, type: threshold, expression: A, conditions: [{evaluator: {type: gt, params: [0]}}]}
+
+      - uid: clock-not-synced
+        title: Clock not synchronised
+        condition: C
+        for: 30m
+        noDataState: OK
+        execErrState: Error
+        labels: {severity: warning}
+        annotations:
+          summary: 'The system clock has not been synchronised (NTP) for 30 minutes.'
+        data:
+          - refId: A
+            relativeTimeRange: {from: 300, to: 0}
+            datasourceUid: prometheus
+            model: {refId: A, instant: true, expr: 'min(node_timex_sync_status)'}
+          - refId: C
+            datasourceUid: __expr__
+            model: {refId: C, type: threshold, expression: A, conditions: [{evaluator: {type: lt, params: [1]}}]}
+
+  - orgId: 1
+    name: services
+    folder: Alerts
+    interval: 1m
+    rules:
+      - uid: scrape-target-down
+        title: A monitored target does not answer
+        condition: C
+        for: 5m
+        noDataState: OK
+        execErrState: Error
+        labels: {severity: critical}
+        annotations:
+          summary: 'Prometheus cannot reach {{ $labels.job }} ({{ $labels.instance }}) for 5 minutes.'
+        data:
+          - refId: A
+            relativeTimeRange: {from: 300, to: 0}
+            datasourceUid: prometheus
+            model: {refId: A, instant: true, expr: 'up'}
+          - refId: C
+            datasourceUid: __expr__
+            model: {refId: C, type: threshold, expression: A, conditions: [{evaluator: {type: lt, params: [1]}}]}
+
+      - uid: app-health-failing
+        title: Web app health check failing
+        condition: C
+        for: 3m
+        noDataState: OK
+        execErrState: Error
+        labels: {severity: critical}
+        annotations:
+          summary: 'Health check {{ $labels.instance }} has failed for 3 minutes.'
+        data:
+          - refId: A
+            relativeTimeRange: {from: 300, to: 0}
+            datasourceUid: prometheus
+            model: {refId: A, instant: true, expr: 'probe_success{job="app"}'}
+          - refId: C
+            datasourceUid: __expr__
+            model: {refId: C, type: threshold, expression: A, conditions: [{evaluator: {type: lt, params: [1]}}]}
+
+      - uid: textfile-gen-stale
+        title: Host facts collector stopped
+        condition: C
+        for: 2m
+        noDataState: Alerting
+        execErrState: Error
+        labels: {severity: warning}
+        annotations:
+          summary: >-
+            textfile-gen has not written for {{ printf "%.0f" $values.A.Value }} s (GPU, fan,
+            battery-limit and update metrics go stale).
+        data:
+          - refId: A
+            relativeTimeRange: {from: 300, to: 0}
+            datasourceUid: prometheus
+            model: {refId: A, instant: true, expr: 'time() - max(msi_textfile_gen_last_run_timestamp_seconds)'}
+          - refId: C
+            datasourceUid: __expr__
+            model: {refId: C, type: threshold, expression: A, conditions: [{evaluator: {type: gt, params: [120]}}]}
+
+      - uid: container-unhealthy
+        title: A container is unhealthy
+        condition: C
+        for: 5m
+        noDataState: OK
+        execErrState: Error
+        labels: {severity: critical}
+        annotations:
+          summary: 'Container {{ $labels.name }} has been unhealthy for 5 minutes (for garmin-fetch: it is holding, see docs/GARMIN.md).'
+        data:
+          - refId: A
+            relativeTimeRange: {from: 300, to: 0}
+            datasourceUid: prometheus
+            model: {refId: A, instant: true, expr: 'homelab_container_healthy'}
+          - refId: C
+            datasourceUid: __expr__
+            model: {refId: C, type: threshold, expression: A, conditions: [{evaluator: {type: lt, params: [1]}}]}
+
+      - uid: container-health-stale
+        title: Container health metrics stopped
+        condition: C
+        for: 5m
+        noDataState: Alerting
+        execErrState: Error
+        labels: {severity: warning}
+        annotations:
+          summary: 'The container health check (homelab-health.timer) has not written for {{ printf "%.0f" $values.A.Value }} s.'
+        data:
+          - refId: A
+            relativeTimeRange: {from: 300, to: 0}
+            datasourceUid: prometheus
+            model: {refId: A, instant: true, expr: 'time() - max(homelab_container_health_timestamp_seconds)'}
+          - refId: C
+            datasourceUid: __expr__
+            model: {refId: C, type: threshold, expression: A, conditions: [{evaluator: {type: gt, params: [300]}}]}
+
+  - orgId: 1
+    name: backups
+    folder: Alerts
+    interval: 5m
+    rules:
+      - uid: backup-failed
+        title: Nightly backup failed
+        condition: C
+        for: 0s
+        noDataState: Alerting
+        execErrState: Error
+        labels: {severity: critical}
+        annotations:
+          summary: 'The last nightly backup failed (journalctl -u homelab-backup.service).'
+        data:
+          - refId: A
+            relativeTimeRange: {from: 600, to: 0}
+            datasourceUid: prometheus
+            model: {refId: A, instant: true, expr: 'min(homelab_backup_last_result)'}
+          - refId: C
+            datasourceUid: __expr__
+            model: {refId: C, type: threshold, expression: A, conditions: [{evaluator: {type: lt, params: [1]}}]}
+
+      - uid: backup-too-old
+        title: No successful backup for 26 hours
+        condition: C
+        for: 0s
+        noDataState: Alerting
+        execErrState: Error
+        labels: {severity: critical}
+        annotations:
+          summary: 'The last successful backup is {{ printf "%.0f" $values.A.Value }} hours old (threshold 26 h).'
+        data:
+          - refId: A
+            relativeTimeRange: {from: 600, to: 0}
+            datasourceUid: prometheus
+            model: {refId: A, instant: true, expr: '(time() - max(homelab_backup_last_success_timestamp_seconds)) / 3600'}
+          - refId: C
+            datasourceUid: __expr__
+            model: {refId: C, type: threshold, expression: A, conditions: [{evaluator: {type: gt, params: [26]}}]}
+
+      - uid: restore-test-failing
+        title: Restore test failed or older than 35 days
+        condition: C
+        for: 0s
+        noDataState: Alerting
+        execErrState: Error
+        labels: {severity: critical}
+        annotations:
+          summary: 'The monthly restore test failed or has not passed for 35 days (journalctl -u homelab-restore-test.service).'
+        data:
+          - refId: A
+            relativeTimeRange: {from: 600, to: 0}
+            datasourceUid: prometheus
+            # Days since the last pass, or 999 if the last run failed.
+            model:
+              refId: A
+              instant: true
+              expr: >-
+                ((time() - max(homelab_restore_test_last_success_timestamp_seconds)) / 86400) +
+                999 * (1 - min(homelab_restore_test_last_result))
+          - refId: C
+            datasourceUid: __expr__
+            model: {refId: C, type: threshold, expression: A, conditions: [{evaluator: {type: gt, params: [35]}}]}

@@ -1,0 +1,6 @@
+# No notification channel (the default until one is chosen; runbook page 18).
+# The rules still run and their state is visible in Grafana under
+# Alerting > Alert rules, but nobody is told. Choose a channel by pointing
+# ALERT_CONTACT_FILE in .env at contact-ntfy.yaml, contact-telegram.yaml or
+# contact-email.yaml.
+apiVersion: 1

@@ -1,0 +1,26 @@
+# Push notifications with ntfy (runbook page 18). Grafana has no ntfy type, so
+# it posts its webhook JSON and ntfy turns it into a notification with its
+# built-in "grafana" template.
+# .env: ALERT_NTFY_URL=https://ntfy.sh/<long-random-topic>?template=grafana
+# Anyone who knows the topic can read the alerts: make it long and random.
+apiVersion: 1
+
+contactPoints:
+  - orgId: 1
+    name: homelab
+    receivers:
+      - uid: homelab-ntfy
+        type: webhook
+        settings:
+          url: $ALERT_NTFY_URL
+          httpMethod: POST
+
+# One route for everything: grouped by rule, repeated every 12 h while firing,
+# and a "resolved" message when it ends.
+policies:
+  - orgId: 1
+    receiver: homelab
+    group_by: [alertname]
+    group_wait: 30s
+    group_interval: 5m
+    repeat_interval: 12h

@@ -27,7 +27,7 @@ Statuses: **in force**, **executed** (a one-off action that was done),
 | [0014](0014-time-zone.md) | Local time zone on the server | executed |
 | [0015](0015-power-saving-no-proprietary-driver.md) | Power saving by measured steps; no proprietary NVIDIA driver; GPU left as is | in force (steps planned) |
 | [0016](0016-panel-only-inside-tailscale.md) | Panel only inside Tailscale (`serve`, never `funnel`), HTTP on 3000 | in force |
-| [0017](0017-grafana-login-alerts-design-only.md) | Grafana keeps its login; alerts designed, not enabled | in force |
+| [0017](0017-grafana-login-alerts-design-only.md) | Grafana keeps its login; alerts designed, not enabled | in force (alerts: superseded by [0033](0033-grafana-alerting-provisioned.md)) |
 | [0018](0018-read-only-check-scripts.md) | Host checks are read-only, sudo-free scripts | in force |
 | [0019](0019-rapl-capless-root-exporter.md) | CPU energy via a second, capability-less root exporter | in force |
 | [0020](0020-textfile-collector-and-price.md) | Extra metrics through text files; electricity price fetcher | in force (price optional here) |
@@ -43,3 +43,4 @@ Statuses: **in force**, **executed** (a one-off action that was done),
 | [0030](0030-new-public-history.md) | A new public repository with its own history | executed |
 | [0031](0031-nightly-restic-without-stopping.md) | Nightly restic backup without stopping services; local until a second medium exists | in force |
 | [0032](0032-pass-password-store.md) | pass as the password store, hosted on the server with a clone | in force |
+| [0033](0033-grafana-alerting-provisioned.md) | Alerts with Grafana alerting, provisioned from git; one channel chosen in .env | in force (not enabled yet) |

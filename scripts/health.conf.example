@@ -1,0 +1,8 @@
+# Settings of scripts/container-health.sh: copy to ~/.config/homelab/health.conf
+# (mode 600; it is a shell fragment, so keep it yours).
+
+# Dead man's switch: a URL fetched every minute while this machine works. An
+# outside service (healthchecks.io or similar) alerts when the pings stop —
+# the only way to learn that the server itself is off, frozen or offline.
+# Empty: no ping.
+#HEARTBEAT_URL="https://hc-ping.com/<your-check-uuid>"

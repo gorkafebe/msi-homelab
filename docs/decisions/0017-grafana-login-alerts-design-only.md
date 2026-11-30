@@ -1,6 +1,7 @@
 # 0017 — Grafana keeps its login; alerts designed, not enabled
 
-**Status:** in force. **Source:** D-71, D-72.
+**Status:** in force for the login; the alerts part is superseded by
+[0033](0033-grafana-alerting-provisioned.md). **Source:** D-71, D-72.
 
 **Decision.** Grafana keeps an admin login (no anonymous access, no sign-up)
 even inside the tailnet; its password is generated, never chosen or shown

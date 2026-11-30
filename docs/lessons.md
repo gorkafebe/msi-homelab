@@ -103,6 +103,21 @@ the seeder.
 
 ## Monitoring
 
+### "CPU throttling" was not a problem worth an alert
+The original alert design proposed firing above 50 throttle events per hour,
+from a day with 36 in total. Two weeks later the data said: median 775 per
+hour, 95th percentile 2 200, with the CPU at 42 °C. **Cause:** the counter
+mostly records the CPU staying inside its power limit, not overheating.
+**Fix:** no throttling alert; overheating is watched by temperature. Check a
+threshold against the data before turning it into a rule.
+
+### Template variables in provisioned alert rules need a single $
+Grafana's provisioning files expand environment variables, so the alert texts
+were first written with `$$labels` / `$$values`. In a throwaway Grafana the
+texts came out with `$$` literally; with a single `$` they render, and
+`$NAME` in a contact point's settings is still replaced from the environment.
+Verified 2026-11-30 with Grafana 13.2.5.
+
 ### A Grafana image stopped updating
 *Source: P-16.* `grafana/grafana-oss` stopped receiving updates. **Fix:** `grafana/grafana`, pinned.
 

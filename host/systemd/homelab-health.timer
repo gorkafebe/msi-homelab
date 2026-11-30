@@ -1,0 +1,16 @@
+# /etc/systemd/system/homelab-health.timer
+#
+# Every minute, from one minute after boot.
+#
+# Install:  sudo systemctl daemon-reload && sudo systemctl enable --now homelab-health.timer
+# Undo:     sudo systemctl disable --now homelab-health.timer && sudo rm <this file> <the .service>
+[Unit]
+Description=Homelab container health metrics every minute
+
+[Timer]
+OnBootSec=1min
+OnUnitActiveSec=1min
+AccuracySec=5s
+
+[Install]
+WantedBy=timers.target

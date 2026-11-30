@@ -64,7 +64,8 @@ official data export is the safe alternative ([GARMIN.md](docs/GARMIN.md)). Not
 medical advice.
 
 **Not verified:** the Garmin token renewal (login and real data are); that no
-port answers from the internet over IPv6. No alerts or off-site backups yet.
+port answers from the internet over IPv6. Alerts are written and tested but
+not enabled yet; no off-site backups yet.
 
 ## History and credits
 

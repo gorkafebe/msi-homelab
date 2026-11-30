@@ -1,0 +1,20 @@
+# /etc/systemd/system/homelab-health.service
+#
+# Writes container health as metrics (scripts/container-health.sh, runbook
+# page 18) and, if configured, pings an outside dead man's switch. Started
+# every minute by homelab-health.timer. Replace <user> and <repo> as in
+# homelab-backup.service.
+#
+# Run now:  sudo systemctl start homelab-health.service
+# Logs:     journalctl -u homelab-health.service -n 20
+[Unit]
+Description=Homelab container health metrics
+Wants=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+User=<user>
+ExecStart=<repo>/scripts/container-health.sh
+NoNewPrivileges=yes
+PrivateTmp=yes

@@ -270,6 +270,18 @@ services:
       GF_NEWS_NEWS_FEED_ENABLED: "false"
       # Automatic plugin downloads at startup (we need only built-in plugins):
       GF_PLUGINS_PREINSTALL_DISABLED: "true"
+      # Alerts (runbook page 18). The chosen contact point file reads these;
+      # all empty until a channel is chosen in .env.
+      ALERT_NTFY_URL: ${ALERT_NTFY_URL:-}
+      ALERT_TELEGRAM_BOT_TOKEN: ${ALERT_TELEGRAM_BOT_TOKEN:-}
+      ALERT_TELEGRAM_CHAT_ID: ${ALERT_TELEGRAM_CHAT_ID:-}
+      ALERT_EMAIL_TO: ${ALERT_EMAIL_TO:-}
+      # Only for the e-mail channel: Grafana's SMTP account.
+      GF_SMTP_ENABLED: ${ALERT_SMTP_ENABLED:-false}
+      GF_SMTP_HOST: ${ALERT_SMTP_HOST:-}
+      GF_SMTP_USER: ${ALERT_SMTP_USER:-}
+      GF_SMTP_PASSWORD: ${ALERT_SMTP_PASSWORD:-}
+      GF_SMTP_FROM_ADDRESS: ${ALERT_SMTP_FROM:-}
     volumes:
       # Grafana's own database (users, preferences). Survives "down".
       - grafana-data:/var/lib/grafana
@@ -280,6 +292,10 @@ services:
       # datasource and dashboard provider next to these two.
       - ./grafana/provisioning/datasources/prometheus.yaml:/etc/grafana/provisioning/datasources/prometheus.yaml:ro
       - ./grafana/provisioning/dashboards/server.yaml:/etc/grafana/provisioning/dashboards/server.yaml:ro
+      # Alert rules, and the notification channel chosen in .env (default:
+      # none — the rules run and show in Grafana, nobody is notified).
+      - ./grafana/provisioning/alerting/rules.yaml:/etc/grafana/provisioning/alerting/rules.yaml:ro
+      - ${ALERT_CONTACT_FILE:-./grafana/provisioning/alerting/contact-none.yaml}:/etc/grafana/provisioning/alerting/contact.yaml:ro
       # The dashboard JSON files, read-only.
       - ./grafana/dashboards:/etc/grafana/dashboards:ro
     depends_on:

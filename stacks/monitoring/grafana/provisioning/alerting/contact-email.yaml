@@ -1,0 +1,23 @@
+# E-mail through an SMTP account (runbook page 18). Grafana's own SMTP
+# settings come from .env (ALERT_SMTP_*); the recipient is ALERT_EMAIL_TO.
+apiVersion: 1
+
+contactPoints:
+  - orgId: 1
+    name: homelab
+    receivers:
+      - uid: homelab-email
+        type: email
+        settings:
+          addresses: $ALERT_EMAIL_TO
+          singleEmail: true
+
+# One route for everything: grouped by rule, repeated every 12 h while firing,
+# and a "resolved" message when it ends.
+policies:
+  - orgId: 1
+    receiver: homelab
+    group_by: [alertname]
+    group_wait: 30s
+    group_interval: 5m
+    repeat_interval: 12h

@@ -1,0 +1,24 @@
+# Telegram messages from a bot you create with @BotFather (runbook page 18).
+# .env: ALERT_TELEGRAM_BOT_TOKEN (from BotFather) and ALERT_TELEGRAM_CHAT_ID
+# (your chat with the bot).
+apiVersion: 1
+
+contactPoints:
+  - orgId: 1
+    name: homelab
+    receivers:
+      - uid: homelab-telegram
+        type: telegram
+        settings:
+          bottoken: $ALERT_TELEGRAM_BOT_TOKEN
+          chatid: $ALERT_TELEGRAM_CHAT_ID
+
+# One route for everything: grouped by rule, repeated every 12 h while firing,
+# and a "resolved" message when it ends.
+policies:
+  - orgId: 1
+    receiver: homelab
+    group_by: [alertname]
+    group_wait: 30s
+    group_interval: 5m
+    repeat_interval: 12h
