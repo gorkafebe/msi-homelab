@@ -53,7 +53,7 @@ flowchart LR
 | Port | Service | Login |
 |---|---|---|
 | 3000 | Grafana (also served inside the tailnet) | yes |
-| 9090 | Prometheus | **no** — loopback only |
+| 9090 | Prometheus (admin API on, for backup snapshots) | **no** — loopback only |
 | 9100, 9101 | node_exporter, RAPL exporter | no — loopback only |
 | 9115 | blackbox_exporter (optional) | no — loopback only |
 | 8086, 8088 | InfluxDB HTTP, backup RPC (Garmin module) | yes (HTTP) |

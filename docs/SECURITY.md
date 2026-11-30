@@ -24,6 +24,8 @@ on any particular machine.
 | Garmin password leaks | it is never stored: typed once with `getpass` in a one-shot container; refused if found in the environment | `docker compose config` shows no `GARMINCONNECT_*` |
 | A login loop gets the account blocked | one login strategy, one attempt; the fetcher holds without network instead of retrying | `make garmin-test` |
 | Tokens leak | mode 600 in a 700 folder; not in backups; deletable ([GARMIN.md](GARMIN.md#delete-the-tokens)) | `ls -l` inside the volume |
+| Backups read or changed by someone else | restic encrypts and authenticates every snapshot; repository in a 700 folder, key file mode 600 outside the repository; the monthly restore test reads every byte back ([0031](decisions/0031-nightly-restic-without-stopping.md)) | `journalctl -u homelab-restore-test` |
+| Prometheus' admin API (needed for snapshots) deletes history | bound to `127.0.0.1` like every other port; only processes on this machine reach it | `ss -tlnp \| grep 9090` |
 | Passwords leak in logs | InfluxDB's HTTP access log is off (the Python client sends credentials as query parameters); the scripts never print values | `docker compose logs influxdb` |
 | Secrets or personal data published in this repository | `.gitignore`; `scripts/audit-public.sh` on every commit and on the whole history (local denylist, addresses, `*.ts.net`, MAC, e-mails, gitleaks); screenshots from invented data | [PUBLISH_CHECKLIST.md](PUBLISH_CHECKLIST.md) |
 | A tampered image or package | images pinned by tag **and** digest; the fetcher built from a pinned commit with upstream's hashed lock file; the login image installs with `pip --require-hashes`; CI actions pinned to commit SHAs | `THIRD_PARTY_NOTICES.md` |

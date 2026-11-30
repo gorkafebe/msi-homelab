@@ -1,8 +1,9 @@
 # 15 — Backups
 
-**Status:** planned. Tools are ready (`scripts/backup-volumes.sh`, verified on
-a test volume on 2026-11-26); **no backup device has been chosen and no real
-backup or restore test has been done**.
+**Status:** verified locally (2026-11-30): a nightly backup ran without
+stopping any service and the restore test restored it and opened every part.
+**Every copy is still on the server's own SSD**: no second medium and no
+off-site copy yet ([decision 0031](../decisions/0031-nightly-restic-without-stopping.md)).
 
 ## Goal
 
@@ -10,47 +11,108 @@ The SSD is not a backup. Follow 3-2-1: three copies, on two kinds of media,
 one off-site — and a backup only counts once a **restore** has been tested
 ([decision 0025](../decisions/0025-backups-before-real-data.md)).
 
-## What is worth backing up here
+## What is backed up
 
-| Data | Where | Worth it? |
+| Data | How (no service is stopped) | Worth it? |
 |---|---|---|
-| Configuration | this git repository | yes — push it; `.env` separately and encrypted |
-| Prometheus history | volume `<project>_prometheus-data` | low: 30 days of host metrics |
-| Grafana database | volume `<project>_grafana-data` | low: dashboards and datasources are in git |
-| Garmin data | volume `<project>_influxdb-data` | **yes**: personal health history (also re-downloadable, slowly) |
-| Garmin session tokens | volume `<project>_garmin-tokens` | **no**: a fresh login is safer than a copied session |
+| Prometheus history (`<project>_prometheus-data`) | TSDB snapshot through the admin API | low: 30 days of host metrics, but cheap |
+| Grafana database (`<project>_grafana-data`) | SQLite online backup API, plus the volume's other files | low: dashboards and datasources are in git |
+| Garmin data (`<project>_influxdb-data`, if the module runs) | `influxd backup -portable` | **yes**: personal health history |
+| Other PostgreSQL databases (optional, `PG_DUMP_CONTAINERS`) | `pg_dump`, custom format | depends on the app |
+| Configuration | this git repository (push it) | yes |
+| `.env`, the restic key | **not** in the backup: keep them in a password manager | yes — without the key nothing can be restored |
+| Garmin session tokens | not backed up: a fresh login is safer than a copied session | no |
 
-## Steps (manual, today)
+restic encrypts, deduplicates and compresses; it keeps 7 daily, 4 weekly and
+12 monthly snapshots. The first backup of this server: 310 MiB staged, 178 MiB
+in the repository, 6 s.
 
-```sh
-docker compose -p <project> stop
-scripts/backup-volumes.sh <project> /path/to/backup/disk
-docker compose -p <project> start
-```
+## Setup (once)
 
-The archives are `.tar.gz` (mode 600) with a `.sha256`; check them with
-`sha256sum -c *.sha256`. For anything leaving the machine, encrypt first
-(planned: restic, which encrypts and deduplicates, in a container with a fixed
-image tag).
+1. Prometheus needs `--web.enable-admin-api` (already in
+   `stacks/monitoring/compose.yaml`); apply it with
+   `docker compose -p <project> --env-file ../../.env up -d prometheus` from
+   `stacks/monitoring`.
+2. Key, settings and repository:
 
-## Restore (not tested)
+   ```sh
+   scripts/backup-init.sh
+   ```
 
-```sh
-docker compose -p <project> down                       # keeps volumes; restore into an EMPTY volume
-docker volume create <project>_<key>
-docker run --rm --network none -v <project>_<key>:/data -v /path/to/backup:/backup:ro \
-  busybox:1.37.0 tar xzf /backup/<archive>.tar.gz -C /data
-docker compose -p <project> up -d
-```
+   It creates `~/.config/homelab/restic-password` (random, mode 600, never
+   printed), `~/.config/homelab/backup.conf` (from
+   [`scripts/backup.conf.example`](../../scripts/backup.conf.example)) and the
+   repository in `~/backups/restic`. **Copy the key into your password
+   manager now.** To dump another PostgreSQL container, add its name to
+   `PG_DUMP_CONTAINERS` in `backup.conf` (that file is not in git).
+3. Run both jobs once by hand and read their last line:
+
+   ```sh
+   scripts/backup-nightly.sh          # ... done in N s
+   scripts/backup-restore-test.sh     # ... RESTORE TEST OK
+   ```
+
+4. Install the timers: copy the four files in
+   [`host/systemd/`](../../host/systemd/) named `homelab-*` to
+   `/etc/systemd/system/`, replace `<user>` and `<repo>`, then
+
+   ```sh
+   sudo systemctl daemon-reload
+   sudo systemctl enable --now homelab-backup.timer homelab-restore-test.timer
+   systemctl list-timers 'homelab-*'
+   ```
 
 ## Verify
 
-Planned: a monthly restore test into a throwaway project, and the dashboard's
-"Last backup age" and "Last restore test age" panels fed by the backup job
-(metrics `homelab_backup_last_success_timestamp_seconds`,
-`homelab_backup_last_result`, `homelab_restore_test_last_success_timestamp_seconds`
-written into the textfile folder).
+- The dashboard's "Last backup age" (hours), "Last backup result" (1) and
+  "Last restore test age" (days) panels.
+- `journalctl -u homelab-backup.service -n 20` and
+  `journalctl -u homelab-restore-test.service -n 20`.
+- What a snapshot holds: the `MANIFEST` file in it lists every file and size.
+
+## Restore (by hand)
+
+The monthly test proves that each part can be restored and opened; putting it
+back into the **running** services is this manual procedure (not done yet on
+this server). First get the files:
+
+```sh
+# from the repository root; restores the latest snapshot into ~/restore/data/
+mkdir -p ~/restore
+sh -c '. scripts/backup-lib.sh; NAME=restore root=$PWD; load_conf
+       restic_run -- snapshots
+       restic_run -v "$HOME/restore:/restore" -- restore latest --target /restore'
+```
+
+Then, one part at a time:
+
+- **Prometheus or Grafana:** `docker compose -p <project> stop <service>`,
+  empty the volume and copy the restored folder into it with a throwaway
+  `busybox` container (owner: `65534` for Prometheus, `472` for Grafana),
+  `docker compose -p <project> start <service>`.
+- **InfluxDB:** into the running server, database by database:
+  `docker cp ~/restore/data/influxdb <influxdb container>:/tmp/r` and
+  `docker exec <influxdb container> influxd restore -portable -host 127.0.0.1:8088 /tmp/r`
+  (it refuses to overwrite an existing database: drop it first, or restore
+  with `-db GarminStats -newdb GarminStats_restored`).
+- **PostgreSQL:** `pg_restore --clean --if-exists -d <database>` inside the
+  app's database container, with the app stopped.
+
+## Off-site and a second medium (planned)
+
+Point `RESTIC_REPOSITORY` in `backup.conf` at the new place (a mounted disk
+path, or `s3:…`, `sftp:…`, `rest:…`) with the provider's keys in
+`RESTIC_CREDENTIALS_FILE`, run `scripts/backup-init.sh` again and then both
+jobs by hand. To keep the local repository as well, copy snapshots across with
+`restic copy` instead.
+
+## Moving volumes with the stack stopped
+
+`scripts/backup-volumes.sh <project> <folder>` still archives the volumes as
+`.tar.gz` with the stack stopped; it is the tool for moving a deployment
+([page 13](13-monitoring.md)), not for daily backups.
 
 ## Undo
 
-Delete the archives.
+`sudo systemctl disable --now homelab-backup.timer homelab-restore-test.timer`,
+remove the unit files, then delete `~/backups/restic` and `~/.config/homelab/`.

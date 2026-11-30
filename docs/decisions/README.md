@@ -35,9 +35,10 @@ Statuses: **in force**, **executed** (a one-off action that was done),
 | [0022](0022-app-health-probe.md) | App health with blackbox_exporter, GET only, ≥ 30 s | in force (optional here) |
 | [0023](0023-explicit-compose-project-name.md) | The Compose project name is never implicit | in force |
 | [0024](0024-adopt-existing-volumes.md) | The repository adopts the running panel's volumes | in force |
-| [0025](0025-backups-before-real-data.md) | Backups ready before real data; a restore test decides | planned |
+| [0025](0025-backups-before-real-data.md) | Backups ready before real data; a restore test decides | in force (local copies only) |
 | [0026](0026-single-grafana-two-folders.md) | One Grafana, two folders, same port | in force |
 | [0027](0027-garmin-module-garmin-grafana.md) | Optional Garmin module built on garmin-grafana | in force |
 | [0028](0028-garmin-login-tokens-only.md) | Garmin: tokens only, one manual login with a newer library | in force |
 | [0029](0029-heatmap-without-plugin.md) | Built-in heatmap instead of a downloaded plugin | in force |
 | [0030](0030-new-public-history.md) | A new public repository with its own history | executed |
+| [0031](0031-nightly-restic-without-stopping.md) | Nightly restic backup without stopping services; local until a second medium exists | in force |

@@ -1,0 +1,27 @@
+# Backup settings: copied to ~/.config/homelab/backup.conf by
+# scripts/backup-init.sh (mode 600; it is a shell fragment, so keep it yours).
+# Every line is optional; the values shown are the defaults.
+
+# Compose project of the monitoring (and Garmin) stack.
+#PROJECT=msi-monitor
+
+# Where restic keeps the encrypted repository. An absolute path is a local
+# repository (restic runs without network). For an off-site copy use a restic
+# URL instead (s3:..., sftp:..., rest:...) and put the provider's keys in a
+# separate file, mode 600, as KEY=value lines:
+#RESTIC_REPOSITORY=$HOME/backups/restic
+#RESTIC_CREDENTIALS_FILE=
+#RESTIC_PASSWORD_FILE=$HOME/.config/homelab/restic-password
+
+# Snapshots kept after each nightly run.
+#RESTIC_KEEP="--keep-daily 7 --keep-weekly 4 --keep-monthly 12"
+
+# Working folder for the consistent copies, emptied after every run.
+#STAGING_DIR=$HOME/backups/staging
+
+# InfluxDB backup/restore RPC port (Garmin module), if not the default.
+#INFLUXDB_RPC_PORT=8088
+
+# Other PostgreSQL containers to dump with pg_dump while they run
+# (space-separated names). Each must have POSTGRES_USER and POSTGRES_DB set.
+#PG_DUMP_CONTAINERS="myapp-db-1"

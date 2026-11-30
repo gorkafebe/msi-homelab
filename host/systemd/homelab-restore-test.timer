@@ -1,0 +1,16 @@
+# /etc/systemd/system/homelab-restore-test.timer
+#
+# The 1st of every month at 05:00, after that night's backup.
+#
+# Install:  sudo systemctl daemon-reload && sudo systemctl enable --now homelab-restore-test.timer
+# Undo:     sudo systemctl disable --now homelab-restore-test.timer && sudo rm <this file> <the .service>
+[Unit]
+Description=Monthly homelab restore test
+
+[Timer]
+OnCalendar=*-*-01 05:00:00
+RandomizedDelaySec=5min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

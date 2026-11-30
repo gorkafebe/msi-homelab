@@ -1,6 +1,8 @@
 # 0025 — Backups ready before real data; a restore test decides
 
-**Status:** planned (tools ready; no device chosen; no real backup yet).
+**Status:** in force for local copies since 2026-11-30 (nightly backup and
+monthly restore test, [0031](0031-nightly-restic-without-stopping.md));
+second medium and off-site: planned.
 **Source:** D-07, D-66, D-67 (adapted to this repository).
 
 **Context.** The requirement comes from the hosted web app: no real recordings

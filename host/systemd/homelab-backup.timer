@@ -1,0 +1,18 @@
+# /etc/systemd/system/homelab-backup.timer
+#
+# Every day at 04:00. Persistent=true: if the machine was off at 04:00, the
+# backup runs as soon as it is back.
+#
+# Install:  sudo systemctl daemon-reload && sudo systemctl enable --now homelab-backup.timer
+# Check:    systemctl list-timers 'homelab-*'
+# Undo:     sudo systemctl disable --now homelab-backup.timer && sudo rm <this file> <the .service>
+[Unit]
+Description=Nightly homelab backup at 04:00
+
+[Timer]
+OnCalendar=*-*-* 04:00:00
+RandomizedDelaySec=5min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

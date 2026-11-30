@@ -214,6 +214,10 @@ services:
       # ...and never more than 10 GB on disk, whichever limit is hit first.
       # If 10 GB is reached before 30 days, the OLDEST data is deleted first.
       - --storage.tsdb.retention.size=10GB
+      # Admin API, for the nightly backup's TSDB snapshot (a consistent copy
+      # without stopping Prometheus). It can also delete series, which is why
+      # the 127.0.0.1 binding above matters (decision 0031).
+      - --web.enable-admin-api
     volumes:
       # Our config and the optional file_sd targets, read-only: the container
       # cannot modify the repository.

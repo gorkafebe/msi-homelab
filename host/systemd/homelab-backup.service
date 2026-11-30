@@ -1,0 +1,23 @@
+# /etc/systemd/system/homelab-backup.service
+#
+# Nightly backup without stopping any service (scripts/backup-nightly.sh,
+# runbook page 15). Started by homelab-backup.timer. Runs as your user, which
+# must be in the "docker" group; replace <user> and <repo> (the absolute path
+# of this repository).
+#
+# Run now:  sudo systemctl start homelab-backup.service
+# Logs:     journalctl -u homelab-backup.service -n 50
+[Unit]
+Description=Nightly homelab backup (restic)
+Wants=docker.service
+After=docker.service network-online.target
+
+[Service]
+Type=oneshot
+User=<user>
+ExecStart=<repo>/scripts/backup-nightly.sh
+# Background priority: the machine keeps serving while it runs.
+Nice=10
+IOSchedulingClass=idle
+NoNewPrivileges=yes
+PrivateTmp=yes

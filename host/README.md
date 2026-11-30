@@ -13,6 +13,10 @@ values**: replace every `<...>` on the machine, never in this repository.
 | [docker/docker.sources](docker/docker.sources) | `/etc/apt/sources.list.d/docker.sources` | `644` | [07](../docs/runbook/07-docker.md) |
 | [docker/daemon.json](docker/daemon.json) | `/etc/docker/daemon.json` | `644` | [07](../docs/runbook/07-docker.md) |
 | [systemd/battery-charge-limit.service](systemd/battery-charge-limit.service) | `/etc/systemd/system/battery-charge-limit.service` | `644` | [09](../docs/runbook/09-battery-limit.md) |
+| [systemd/homelab-backup.service](systemd/homelab-backup.service) | `/etc/systemd/system/homelab-backup.service` | `644` | [15](../docs/runbook/15-backups.md) |
+| [systemd/homelab-backup.timer](systemd/homelab-backup.timer) | `/etc/systemd/system/homelab-backup.timer` | `644` | [15](../docs/runbook/15-backups.md) |
+| [systemd/homelab-restore-test.service](systemd/homelab-restore-test.service) | `/etc/systemd/system/homelab-restore-test.service` | `644` | [15](../docs/runbook/15-backups.md) |
+| [systemd/homelab-restore-test.timer](systemd/homelab-restore-test.timer) | `/etc/systemd/system/homelab-restore-test.timer` | `644` | [15](../docs/runbook/15-backups.md) |
 
 Copy them with an editor (`sudo nano <destination>`), not by pasting long
 shell here-documents: a here-document that is not closed correctly runs the

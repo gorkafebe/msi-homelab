@@ -51,14 +51,16 @@ Upstream of garminconnect: <https://github.com/cyberjunky/python-garminconnect> 
 | Image | Pinned to | Used by | License (upstream) |
 |---|---|---|---|
 | `prom/node-exporter` | `v1.12.1@sha256:1b4e4438faca4dd7e001dd445d161a4a2091b0fededa84093b3a8dfeae1f1be0` | monitoring | Apache-2.0 |
-| `prom/prometheus` | `v3.15.1@sha256:fa3302279710be2f21a8301ec17a8b4f2301fd829bd113839b3b6b02b6f191a2` | monitoring | Apache-2.0 |
+| `prom/prometheus` | `v3.15.1@sha256:fa3302279710be2f21a8301ec17a8b4f2301fd829bd113839b3b6b02b6f191a2` | monitoring, restore test (`promtool`) | Apache-2.0 |
 | `prom/blackbox-exporter` | `v0.29.0@sha256:9613f2884689b6fad9f1939f6a3b0388c93a022cfaededb19545b329b5c83dea` | monitoring (profile `apphealth`) | Apache-2.0 |
 | `grafana/grafana` | `13.2.5@sha256:9f7aa1e1e3246aade5792d35a738049f7f32f89cd51d1956cf426a4e86268a84` | monitoring, demo | AGPL-3.0 (unmodified, used as is) |
-| `busybox` | `1.37.0@sha256:a7dbc319b1438115a207e11930dc4bb3e643dcb3ec0bdd694bb36cd8fad289ec` | textfile-gen, `scripts/backup-volumes.sh` | GPL-2.0 |
-| `python` | `3.14.2-alpine3.23@sha256:31da4cb527055e4e3d7e9e006dffe9329f84ebea79eaca0a1f1c27ce61e40ca5` | price-fetch (profile `pvpc`), demo seeder | PSF-2.0 |
+| `busybox` | `1.37.0@sha256:a7dbc319b1438115a207e11930dc4bb3e643dcb3ec0bdd694bb36cd8fad289ec` | textfile-gen, backup scripts | GPL-2.0 |
+| `python` | `3.14.2-alpine3.23@sha256:31da4cb527055e4e3d7e9e006dffe9329f84ebea79eaca0a1f1c27ce61e40ca5` | price-fetch (profile `pvpc`), demo seeder, backup scripts (SQLite) | PSF-2.0 |
 | `python` | `3.13.18-slim-bookworm@sha256:f0fa218d5b06f9b9235024fa061cde2cb141f726de52134471053d2d9b5324a3` | garmin-fetch and garmin-login runtime | PSF-2.0 |
 | `ghcr.io/astral-sh/uv` | `0.6.17-python3.13-bookworm-slim@sha256:9aa0722a3433b037ba515599abb92f981878f21ee046bd852f3d2d4508269dba` | garmin-fetch build stage | MIT / Apache-2.0 |
-| `influxdb` | `1.11.8@sha256:300a2bb2fd9d66c476c4bd7ca3ce6135d485151cce19b605ef7ab2a000fa1845` | Garmin module, demo, tests | MIT |
+| `influxdb` | `1.11.8@sha256:300a2bb2fd9d66c476c4bd7ca3ce6135d485151cce19b605ef7ab2a000fa1845` | Garmin module, demo, tests, restore test | MIT |
+| `restic/restic` | `0.18.1@sha256:39d9072fb5651c80d75c7a811612eb60b4c06b32ffe87c2e9f3c7222e1797e76` | backup scripts | BSD-2-Clause |
+| `postgis/postgis` | `18-3.6@sha256:4a43e3c3e5d55b9208240fc71db543b79c638766280c625a425bd0a2390989c4` | restore test (throwaway PostgreSQL) | MIT (image); PostgreSQL License; PostGIS GPL-2.0 |
 | `zricethezav/gitleaks` | `v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f` | `scripts/audit-public.sh`, CI | MIT |
 | `koalaman/shellcheck` | `v0.11.0@sha256:61862eba1fcf09a484ebcc6feea46f1782532571a34ed51fedf90dd25f925a8d` | `make lint`, CI | GPL-3.0 (tool only) |
 | `pipelinecomponents/yamllint` | `0.35.27@sha256:f7f7b4f8824839e33690a880dbe20944128b0dc9c55522a0b92a29b3a905cecf` | `make lint`, CI | GPL-3.0 (yamllint; tool only) |
