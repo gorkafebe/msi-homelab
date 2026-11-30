@@ -39,7 +39,7 @@ scripts/host-state.sh --diff ~/reboot-tests/before.txt ~/reboot-tests/after.txt 
 |---|---|---|---|
 | 3 | Unplug the charger for 10 minutes | `Discharging`, the panel shows battery power; plugged again: `Not charging` | **pass**: 6–11 W drawn from the battery on the panel, 56 → 53 %; `Not charging` once plugged in (inside the 50–60 % band); state identical |
 | 5 | From a device in the tailnet | `http://<hostname>:3000` opens Grafana's login; nothing else | **pass**: login page; Prometheus (`:9090`) does not answer |
-| 4 | From another network (phone on mobile data, Wi-Fi off), over IPv4 **and**, if the server has a public IPv6 address, over IPv6 | no port the server listens on answers, except what you meant to publish | **pass** |
+| 4 | From another network (phone on mobile data, Wi-Fi off), over IPv4 **and**, if the server has a public IPv6 address, over IPv6 | no port the server listens on answers, except what you meant to publish | **pass over IPv4**; IPv6: in the private notes |
 | 1 | Normal reboot (`sudo reboot`) | SSH back within minutes; same state | **pass**: back in 33 s; containers up 11 s after boot; only difference: no failed unit (the cable fix) |
 | 2 | Cold boot: shut down, unplug, wait, plug in, power on | as test 1; charge limit still 50/60 | **pass**: off for 6.5 min without mains; 50/60 kept; same state, boot in 32 s |
 
