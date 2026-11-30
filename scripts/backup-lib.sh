@@ -31,6 +31,7 @@ load_conf() {
   PROMETHEUS_URL="http://127.0.0.1:9090"
   INFLUXDB_RPC_PORT=8088
   PG_DUMP_CONTAINERS=""
+  EXTRA_DIRS=""
   [ -r "$CONF" ] || die "missing $CONF (run scripts/backup-init.sh)"
   # shellcheck disable=SC1090
   . "$CONF"

@@ -42,6 +42,7 @@ Dates refer to the original setup in November 2026 (Ubuntu Server 24.04.5 LTS).
 | 14 | [Garmin module](14-garmin.md) | planned (demo verified) |
 | 15 | [Backups](15-backups.md) | verified locally (nightly backup and restore test, 2026-11-30); off-site: planned |
 | 16 | [Reboot, cold-boot and on-battery tests](16-reboot-tests.md) | planned |
+| 17 | [Password store (pass)](17-password-store.md) | verified |
 
 Why each choice was made, with the alternatives: [docs/decisions/](../decisions/).
 What went wrong on the way: [docs/lessons.md](../lessons.md).

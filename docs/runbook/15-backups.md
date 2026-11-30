@@ -19,8 +19,9 @@ one off-site — and a backup only counts once a **restore** has been tested
 | Grafana database (`<project>_grafana-data`) | SQLite online backup API, plus the volume's other files | low: dashboards and datasources are in git |
 | Garmin data (`<project>_influxdb-data`, if the module runs) | `influxd backup -portable` | **yes**: personal health history |
 | Other PostgreSQL databases (optional, `PG_DUMP_CONTAINERS`) | `pg_dump`, custom format | depends on the app |
+| Folders of your user (optional, `EXTRA_DIRS`), e.g. the password store | copied as they are; the restore test runs `git fsck` on repositories | yes for the password store ([page 17](17-password-store.md)) |
 | Configuration | this git repository (push it) | yes |
-| `.env`, the restic key | **not** in the backup: keep them in a password manager | yes — without the key nothing can be restored |
+| `.env`, the restic key | **not** in the backup: kept in the password store ([page 17](17-password-store.md)) | yes — without the key nothing can be restored |
 | Garmin session tokens | not backed up: a fresh login is safer than a copied session | no |
 
 restic encrypts, deduplicates and compresses; it keeps 7 daily, 4 weekly and
@@ -42,8 +43,8 @@ in the repository, 6 s.
    It creates `~/.config/homelab/restic-password` (random, mode 600, never
    printed), `~/.config/homelab/backup.conf` (from
    [`scripts/backup.conf.example`](../../scripts/backup.conf.example)) and the
-   repository in `~/backups/restic`. **Copy the key into your password
-   manager now.** To dump another PostgreSQL container, add its name to
+   repository in `~/backups/restic`. **Copy the key into the password
+   store now** ([page 17](17-password-store.md)). To dump another PostgreSQL container, add its name to
    `PG_DUMP_CONTAINERS` in `backup.conf` (that file is not in git).
 3. Run both jobs once by hand and read their last line:
 

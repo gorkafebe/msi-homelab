@@ -10,7 +10,9 @@
 #      consistent copy while Grafana runs), plus the other files of the volume;
 #    - InfluxDB (Garmin module, only if running): `influxd backup -portable`;
 #    - each container in PG_DUMP_CONTAINERS: `pg_dump` (custom format,
-#      uncompressed so restic can deduplicate and compress it).
+#      uncompressed so restic can deduplicate and compress it);
+#    - each folder in EXTRA_DIRS, copied as it is (for example the password
+#      store, already encrypted).
 #    Not copied: textfile-gen (a tmpfs rebuilt in seconds) and the Garmin
 #    session tokens (a fresh login is safer than a copied session, 0025).
 # 2. restic backup of STAGING_DIR, then forget/prune with RESTIC_KEEP and a
@@ -128,6 +130,18 @@ if [ -n "$PG_DUMP_CONTAINERS" ]; then
     log "PostgreSQL: pg_dump of $c"
     docker exec "$c" sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc -Z0' >"$STAGING_DIR/postgres/$c.dump"
     [ -s "$STAGING_DIR/postgres/$c.dump" ] || die "empty dump from $c"
+  done
+fi
+
+# --- Folders of the user (EXTRA_DIRS) --------------------------------------
+if [ -n "$EXTRA_DIRS" ]; then
+  mkdir -p "$STAGING_DIR/dirs"
+  for d in $EXTRA_DIRS; do
+    [ -d "$d" ] || die "EXTRA_DIRS: $d is not a folder"
+    n=$(basename -- "$d")
+    [ ! -e "$STAGING_DIR/dirs/$n" ] || die "EXTRA_DIRS: two folders named $n"
+    log "folder: $d"
+    cp -a -- "$d" "$STAGING_DIR/dirs/$n"
   done
 fi
 

@@ -42,3 +42,4 @@ Statuses: **in force**, **executed** (a one-off action that was done),
 | [0029](0029-heatmap-without-plugin.md) | Built-in heatmap instead of a downloaded plugin | in force |
 | [0030](0030-new-public-history.md) | A new public repository with its own history | executed |
 | [0031](0031-nightly-restic-without-stopping.md) | Nightly restic backup without stopping services; local until a second medium exists | in force |
+| [0032](0032-pass-password-store.md) | pass as the password store, hosted on the server with a clone | in force |

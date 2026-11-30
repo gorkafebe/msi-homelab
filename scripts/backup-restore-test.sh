@@ -13,6 +13,7 @@
 #    - Grafana: SQLite integrity_check on the restored database;
 #    - each PostgreSQL dump: restored into a throwaway PostGIS (tmpfs), and it
 #      must contain at least one table;
+#    - each folder in EXTRA_DIRS: not empty, and `git fsck` for a repository;
 #    - InfluxDB (if present): restored into a throwaway InfluxDB (tmpfs), and
 #      its databases must appear.
 # 3. homelab_restore_test_* metrics into the textfile folder.
@@ -119,6 +120,26 @@ if [ -d "$data/postgres" ]; then
     [ "$tables" -gt 0 ] || die "PostgreSQL: $(basename "$f") restored with no tables"
     log "PostgreSQL: $(basename "$f") restored, $tables table(s)"
   done
+fi
+
+# --- Folders (EXTRA_DIRS) --------------------------------------------------
+# Each folder must come back with files and, if it is a git repository (the
+# password store), with its whole history intact.
+if [ -d "$data/dirs" ]; then
+  # find, not a glob: folder names often start with a dot (.password-store).
+  find "$data/dirs" -mindepth 1 -maxdepth 1 -type d >"$work/dirs.list"
+  [ -s "$work/dirs.list" ] || die "folders: none restored"
+  while IFS= read -r d; do
+    n=$(find "$d" -type f | wc -l)
+    [ "$n" -gt 0 ] || die "folder $(basename "$d"): restored empty"
+    if [ -d "$d/.git" ]; then
+      git -c safe.directory="$d" -C "$d" fsck --full --no-progress >/dev/null 2>&1 \
+        || die "folder $(basename "$d"): git fsck failed"
+      log "folder $(basename "$d"): $n file(s), git history intact ($(git -c safe.directory="$d" -C "$d" rev-list --count HEAD) commits)"
+    else
+      log "folder $(basename "$d"): $n file(s)"
+    fi
+  done <"$work/dirs.list"
 fi
 
 # --- InfluxDB --------------------------------------------------------------
