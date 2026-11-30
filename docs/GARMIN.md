@@ -130,7 +130,8 @@ before the fetcher runs:
 2. a hold marker from a previous stop → **hold**;
 3. otherwise run the fetcher with stdin closed and no credentials in the
    environment; if it ever exits — expired session, refused tokens, any error —
-   write the marker and **hold**.
+   write the marker and **hold**. A `docker stop` or a shutdown is passed on
+   to the fetcher and ends the container cleanly, without a marker.
 
 "Hold" means: log one line and sleep. The container stays up, so Docker never
 restarts it, and a reboot comes back to rule 1 or 2. Tested offline, without

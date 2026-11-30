@@ -7,7 +7,8 @@
 #   1. No usable token file  -> HOLD (no network traffic at all).
 #   2. A hold marker exists  -> HOLD (a previous run failed; a human decides).
 #   3. Otherwise run the fetcher with stdin closed and no credentials in the
-#      environment. If it ever exits, write the hold marker and HOLD.
+#      environment. If it ever exits, write the hold marker and HOLD; if the
+#      container is being stopped, stop the fetcher and exit cleanly instead.
 #
 # HOLD = log one line, then sleep forever. The container keeps running, so
 # Docker's restart policy never starts a new attempt; the health check reports
@@ -76,8 +77,22 @@ sys.exit(0 if ok else 1)
 fi
 
 log "token file present; starting the fetcher (stdin closed, no credentials in the environment)"
-python garmin_grafana/garmin_fetch.py </dev/null
+# In the background, so this shell (PID 1) can act on `docker stop` or a
+# shutdown: pass the signal on and leave WITHOUT a hold marker — being stopped
+# is not a failure. In the foreground the signal waited for the fetcher, and
+# Docker killed both after 10 s.
+stopping=0
+python garmin_grafana/garmin_fetch.py </dev/null &
+child=$!
+trap 'stopping=1; kill -TERM "$child" 2>/dev/null' TERM INT
+wait "$child"
 rc=$?
+if [ "$stopping" -eq 1 ]; then
+  wait "$child" 2>/dev/null
+  log "stopped by a signal (docker stop or shutdown); no hold marker written"
+  exit 0
+fi
+trap - TERM INT
 
 # Any exit means something the fetcher could not handle by itself (expired or
 # refused session, unexpected error). Never start again automatically.

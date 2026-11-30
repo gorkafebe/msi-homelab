@@ -95,6 +95,13 @@ on that database only, run at first start by an init script
 (`stacks/garmin/influxdb/`). The offline tests could not see it: they never
 reach a real Garmin account. Verified on the server and in a throwaway InfluxDB.
 
+### `docker stop` of the Garmin fetcher always took 10 seconds
+Stopping it while it worked ended with exit code 137 after 10 s. **Cause:** the
+wrapper (PID 1) ran the fetcher in the foreground, so the stop signal waited
+until Docker killed both. **Fix:** run it in the background, pass the signal
+on, and exit 0 without a hold marker — being stopped is not a failure. Offline
+test case 8 reproduces the old behaviour (10 s, 137) and passes with the fix.
+
 ### The InfluxDB init script uses port 8086, whatever you configure
 The official 1.x entrypoint starts a temporary server on `127.0.0.1:8086` to
 create users. A second InfluxDB on another port, next to a real one on 8086,

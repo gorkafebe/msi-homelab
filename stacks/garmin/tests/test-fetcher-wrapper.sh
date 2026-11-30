@@ -27,7 +27,9 @@
 #   5. a token folder and file owned by another user (1001, modes 700/600):
 #      what happened on GitHub's runners before the helper existed;
 #   6. a token file with invalid content;
-#   7. a readable folder with a token file the fetcher's user cannot read.
+#   7. a readable folder with a token file the fetcher's user cannot read;
+#   8. `docker stop` while the fetcher runs (a stand-in that only sleeps):
+#      the container must stop within seconds, exit 0, write no marker.
 #
 # ok() and ko() always succeed, so "test && ok || ko" is a safe if/else here.
 # shellcheck disable=SC2015
@@ -43,12 +45,17 @@ work=$(mktemp -d)
 # "tr | head" pipe whose writer gets SIGPIPE (ignored on some CI runners).
 pw=$(od -An -N18 -tx1 /dev/urandom | tr -d ' \n')
 fails=0
+# Stand-in for the upstream fetcher in case 8: it only sleeps.
+stub=$(mktemp)
+printf 'import time\ntime.sleep(3600)\n' >"$stub"
+chmod 644 "$stub"
 
 # Run a command as root in a network-less helper with $work mounted at /w.
 helper() { docker run --rm -i --network none -v "$work:/w" "$HELPER_IMAGE" sh -c "$1"; }
 
 cleanup() {
-  docker rm -f "$P-influx" "$P-notokens" "$P-faketokens" "$P-unreadable" "$P-invalid" "$P-unreadfile" >/dev/null 2>&1 || true
+  docker rm -f "$P-influx" "$P-notokens" "$P-faketokens" "$P-unreadable" "$P-invalid" "$P-unreadfile" "$P-stop" >/dev/null 2>&1 || true
+  rm -f "$stub"
   # Files belong to uid 1000/1001: remove them from inside the helper first.
   helper 'rm -rf /w/*' >/dev/null 2>&1 || true
   rm -rf "$work"
@@ -104,6 +111,7 @@ printf '%s\n' "$fake_json" | make_tokens unreadable 1001 600
 printf '%s\n' '{"di_token": "", "note": "not a token file"}' | make_tokens invalid 1000 600
 printf '%s\n' "$fake_json" | make_tokens unreadfile 1000 600
 helper 'chown 1001:1001 /w/unreadfile/garmin_tokens.json'
+printf '%s\n' "$fake_json" | make_tokens stop 1000 600
 
 echo "== cases 1, 2, 5, 6, 7 start together"
 run_fetcher "$P-notokens" none
@@ -157,6 +165,19 @@ starts=$(count_log "$P-faketokens" 'starting the fetcher')
 [ "$(docker inspect -f '{{.RestartCount}}' "$P-faketokens")" -eq 0 ] && ok "3 Docker restart count 0" || ko "3 restart count"
 holding "$P-notokens" && ok "4 holds after restart" || ko "4 not holding"
 [ "$(count_log "$P-notokens" 'starting the fetcher')" -eq 0 ] && ok "4 never started" || ko "4 started"
+
+echo "== case 8: docker stop while the fetcher runs"
+docker run -d --name "$P-stop" --network none \
+  --user 1000:1000 --cap-drop ALL --read-only --security-opt no-new-privileges:true --tmpfs /tmp:size=16m \
+  -v "$work/stop:/home/appuser/.garminconnect" -v "$stub:/app/garmin_grafana/garmin_fetch.py:ro" \
+  -e TOKEN_DIR=/home/appuser/.garminconnect "$IMAGE" >/dev/null
+sleep 3
+python_running "$P-stop" && ok "8 fetcher running" || ko "8 fetcher not running"
+t0=$(date +%s); docker stop "$P-stop" >/dev/null; t1=$(date +%s)
+[ $((t1 - t0)) -lt 5 ] && ok "8 stopped in $((t1 - t0)) s" || ko "8 stop took $((t1 - t0)) s (killed after the timeout?)"
+[ "$(docker inspect -f '{{.State.ExitCode}}' "$P-stop")" -eq 0 ] && ok "8 exit code 0" || ko "8 exit code $(docker inspect -f '{{.State.ExitCode}}' "$P-stop")"
+[ -z "$(helper 'cat /w/stop/fetcher.hold 2>/dev/null' || true)" ] && ok "8 no hold marker" || ko "8 hold marker written"
+[ "$(count_log "$P-stop" 'stopped by a signal')" -eq 1 ] && ok "8 logged the stop" || ko "8 no stop line in the log"
 
 echo "== wrapper logs"
 for c in notokens faketokens unreadable invalid unreadfile; do
