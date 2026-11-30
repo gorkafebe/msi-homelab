@@ -1,7 +1,6 @@
 # 0033 — Alerts with Grafana alerting, provisioned from git; one channel chosen in .env
 
-**Status:** in force (2026-11-30); rules verified in a throwaway Grafana, not
-yet enabled on the panel; channel: to choose. Supersedes the "designed, not
+**Status:** in force; enabled on 2026-11-30 with ntfy. Supersedes the "designed, not
 enabled" half of [0017](0017-grafana-login-alerts-design-only.md).
 
 **Context.** Decision 0017 left alerts as a design: no channel and no

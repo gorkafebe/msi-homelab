@@ -1,13 +1,13 @@
 # 18 — Alerts
 
-**Status:** verified in a throwaway Grafana against the real Prometheus
-(2026-11-30): the 18 rules load and evaluate without errors; a container made
-unhealthy on purpose went through the health script, Prometheus and the rule
-to a local webhook ("firing" after 7 min, "resolved" 2 min after it was
-removed); the ntfy, Telegram and e-mail contact files load with their values
-from the environment. **Not yet on the real panel:** it needs the health
-timer, a Grafana restart and a channel
-([decision 0033](../decisions/0033-grafana-alerting-provisioned.md)).
+**Status:** enabled (2026-11-30) with ntfy. Verified on the real panel: the
+health timer, the 18 rules, and a container made unhealthy on purpose arriving
+on the phone as "A container is unhealthy" (readable title and text, through
+ntfy's `grafana` template), then "resolved". Before that, in a throwaway
+Grafana: every rule evaluates without errors and the three contact files load
+([decision 0033](../decisions/0033-grafana-alerting-provisioned.md)). Not
+tried yet: a real event such as unplugging the charger; the dead man's switch
+is not set up.
 
 ## Goal
 
@@ -106,9 +106,22 @@ server is alive.
 
 - Grafana → **Alerting → Alert rules**, folder "Alerts": 18 rules, all
   "Normal" (one may be "Pending", for example security updates waiting).
-- A real test that sends nothing alarming: unplug the charger for 3 minutes.
-  "Running on battery" must arrive on the phone, and "resolved" after you plug
-  it in again.
+- A test without touching the machine: start a container that reports itself
+  unhealthy, wait about 7 minutes for the alert, then remove it for "resolved":
+
+  ```sh
+  docker run -d --name alert-test-unhealthy --network none --restart unless-stopped \
+    --health-cmd false --health-interval 5s --health-retries 1 busybox:1.37.0 sleep 3600
+  docker rm -f alert-test-unhealthy          # after the alert arrived
+  ```
+
+- A real test: unplug the charger for 3 minutes. "Running on battery" must
+  arrive on the phone, and "resolved" after you plug it in again.
+- If nothing arrives on the phone but Grafana shows the rule firing, check the
+  topic: open `https://ntfy.sh/<topic>` in a browser — the messages of the
+  last 12 hours are there. If they are, the app is subscribed to a different
+  topic (it is case-sensitive; scan it as a QR code: `qrencode -t ansiutf8
+  "https://ntfy.sh/<topic>"`).
 - Container health: `grep -v '^#' stacks/monitoring/textfile/containers.prom`.
 
 ## Silence or undo

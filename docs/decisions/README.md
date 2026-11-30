@@ -43,4 +43,4 @@ Statuses: **in force**, **executed** (a one-off action that was done),
 | [0030](0030-new-public-history.md) | A new public repository with its own history | executed |
 | [0031](0031-nightly-restic-without-stopping.md) | Nightly restic backup without stopping services; local until a second medium exists | in force |
 | [0032](0032-pass-password-store.md) | pass as the password store, hosted on the server with a clone | in force |
-| [0033](0033-grafana-alerting-provisioned.md) | Alerts with Grafana alerting, provisioned from git; one channel chosen in .env | in force (not enabled yet) |
+| [0033](0033-grafana-alerting-provisioned.md) | Alerts with Grafana alerting, provisioned from git; one channel chosen in .env | in force |
