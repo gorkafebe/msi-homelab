@@ -1,9 +1,9 @@
 # 21 — The weekly plan: `homelab-plan`
 
 **Status:** installed on the server (2026-12-01): the command, a first plan
-made by hand and the Sunday timer enabled. **Not seen yet:** a plan made by
-the timer, and the "plan listo" push of `homelab-plan generar` (added after
-that first plan). Verified on invented data (2026-12-01): a
+made by hand, the Sunday timer enabled, and `homelab-plan generar` on a saved
+plan sending the "plan listo" push and the plan's text (both received on the
+phone). **Not seen yet:** a plan made by the timer. Verified on invented data (2026-12-01): a
 first plan made end to end in about a minute (model and agent with no
 network), and every week from the first one to the race valid under the rules
 with four different histories (unit tests). Design:
