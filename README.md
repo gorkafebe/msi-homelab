@@ -58,7 +58,7 @@ network at all. Why: [docs/decisions/](docs/decisions/).
 | [stacks/garmin/](stacks/garmin/) | InfluxDB, fetcher built from a pinned commit, one-shot login, vendored dashboard, demo, offline tests |
 | [stacks/coach/](stacks/coach/) | the local training agent: read-only tools, question loop with llama.cpp, activity analysis, weekly plan, evaluation, offline tests ([runbooks 19–21](docs/runbook/19-training-agent.md)) |
 | [docs/runbook/](docs/runbook/) | installing and configuring the server, step by step |
-| [docs/](docs/) | [ARCHITECTURE](docs/ARCHITECTURE.md) · [SECURITY](docs/SECURITY.md) · [GARMIN](docs/GARMIN.md) · [lessons](docs/lessons.md) · [ROADMAP_LOCAL_LLM](docs/ROADMAP_LOCAL_LLM.md) · [PUBLISH_CHECKLIST](docs/PUBLISH_CHECKLIST.md) |
+| [docs/](docs/) | [ARCHITECTURE](docs/ARCHITECTURE.md) · [SECURITY](docs/SECURITY.md) · [GARMIN](docs/GARMIN.md) · [lessons](docs/lessons.md) · [ROADMAP_LOCAL_LLM](docs/ROADMAP_LOCAL_LLM.md) · [ROADMAP](docs/ROADMAP.md) · [PUBLISH_CHECKLIST](docs/PUBLISH_CHECKLIST.md) |
 | [host/](host/) · [scripts/](scripts/) · `Makefile` | host templates · env, audit, backup, dashboard and screenshot scripts · `make help` |
 
 ## Terms of service and limits

@@ -148,7 +148,9 @@ for later, outside this repository; InfluxDB stays the source for the panel.
   kept, at most two hard days, a lighter week every fourth, a taper); the
   shape of the week is in a private profile; the model only explains it
   ([decision 0036](decisions/0036-weekly-plan-built-by-code.md)).
-- A cautious week when resting heart rate or load move sharply.
+- A cautious week when resting heart rate or load move sharply; fitness,
+  fatigue and form (exponential averages) shown with every plan and analysis
+  ([decision 0038](decisions/0038-fitness-fatigue-form-and-compliance.md)).
 - Plans are files in `~/training/plans/`, never pushed to the watch or the
   Garmin account.
 

@@ -30,7 +30,8 @@ plan ([runbook 21](../../docs/runbook/21-weekly-plan.md)). Design and results:
 
 The tools: `list_activities`, `activity_detail`, `daily_summary`,
 `weekly_load`, `run_efficiency` ("which run went worst"), `readiness`
-("am I tired"), `compare_periods`, `data_coverage`. Their JSON schemas for the
+("am I tired"), `load_model` (fitness, fatigue, form), `plan_compliance`
+(planned against done), `compare_periods`, `data_coverage`. Their JSON schemas for the
 model are `coach.tools.SCHEMAS`.
 
 ## Rules the code keeps (not the model)

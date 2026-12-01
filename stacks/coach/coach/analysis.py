@@ -91,6 +91,8 @@ def facts(t, activity_id):
         if mine and mine["vs_baseline_pct"] is not None:
             out["efficiency_vs_previous_8_weeks_pct"] = mine["vs_baseline_pct"]
     r = t.readiness(day.isoformat())
+    if r["form"]["reliable"]:
+        out["form_km_effort"] = {k: r["form"]["km_effort"][k] for k in ("fitness", "fatigue", "form")}
     out["signals"] = {
         "resting_hr_rise": bool(r["resting_hr"]["signal"] and r["resting_hr"]["signal"]["fired"]),
         "load_jump": bool(r["load"]["signal"]),
@@ -139,6 +141,10 @@ def markdown(f, comment, warn, model_name):
               + "".join(f", {n} {name}" for n, name in ((w["climbing_sessions"], "escalada"),
                                                         (w["strength_sessions"], "fuerza")) if n)
               + ". " + before]
+    if "form_km_effort" in f:
+        fk = f["form_km_effort"]
+        lines.append(f"\n**Forma** (km-esfuerzo, medias de 42 y 7 días): fitness {_num(fk['fitness'])}, "
+                     f"fatiga {_num(fk['fatigue'])}, frescura {_num(fk['form'])}.")
     s = f["signals"]
     if s["resting_hr_rise"]:
         lines.append("\n⚠ **Señal:** pulso en reposo 7 lpm o más sobre tu media durante 3 días.")

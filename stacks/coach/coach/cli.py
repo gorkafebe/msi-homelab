@@ -140,6 +140,14 @@ def make_plan(t, profile, monday, llama, normal=False):
     if violations:
         raise SystemExit("plan rejected by the validator: " + "; ".join(violations))
     warnings = []
+    lm = t.load_model(last_sun.isoformat())
+    if lm["reliable"]:
+        k = lm["km_effort"]
+        warnings.append(f"Forma (km-esfuerzo): fitness {k['fitness']:g}, fatiga {k['fatigue']:g}, "
+                        f"frescura {k['form']:g} (fitness hace una semana: {k['fitness_7_days_ago']:g}).")
+    else:
+        warnings.append("Forma y fatiga no calculadas: el reloj no envía datos desde hace "
+                        f"{lm['days_since_watch_data'] if lm['days_since_watch_data'] is not None else '?'} días.")
     if reasons and normal:
         warnings.append("⚠ Semana normal pedida a pesar de: " + "; ".join(reasons) + ".")
     intro, texts, warn = explain(p, llama)
@@ -166,7 +174,8 @@ def main(argv):
     profile = load_profile()
     hr = (profile or {}).get("heart_rate", {})
     t = tools.Tools(reader, tz=os.environ.get("COACH_TZ", "UTC"), manual_log=MANUAL_LOG,
-                    hr_max=hr.get("max_bpm"), zone_floors_pct=tuple(hr.get("zone_floors_pct", (50, 60, 70, 80, 90))))
+                    hr_max=hr.get("max_bpm"), zone_floors_pct=tuple(hr.get("zone_floors_pct", (50, 60, 70, 80, 90))),
+                    plans_dir=PLANS)
 
     if argv[0] == "plan":
         if not profile:

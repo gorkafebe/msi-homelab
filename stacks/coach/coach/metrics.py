@@ -135,3 +135,41 @@ def resting_hr_signal(daily, baseline_days=28, rise_bpm=RHR_RISE_BPM, min_days=R
     fired = all(v >= mean + rise_bpm for _, v in recent)
     return {"fired": fired, "baseline_bpm": round(mean, 1), "recent_bpm": [v for _, v in recent],
             "rise_bpm": rise_bpm, "days": min_days, "baseline_days_with_data": len(base)}
+
+
+# ------------------------------------------------- fitness, fatigue, form
+FITNESS_DAYS = 42      # CTL time constant (chronic training load)
+FATIGUE_DAYS = 7       # ATL time constant (acute training load)
+
+
+def fitness_fatigue(daily, seed_days=28):
+    """Exponentially weighted fitness (CTL) and fatigue (ATL), and form (TSB).
+
+    `daily` is a list of (date, load) for consecutive days, oldest first, with
+    0 for a day without training. Each day: X += (load - X) / tau. Both start
+    at the mean daily load of the first `seed_days` days instead of 0, to
+    soften the start-up bias of exponential averages. Form on a day is the
+    previous day's fitness minus the previous day's fatigue (the convention
+    of training software). Returns [(date, ctl, atl, tsb)], rounded to 0.1."""
+    if not daily:
+        return []
+    seed = sum(v for _, v in daily[:seed_days]) / min(seed_days, len(daily))
+    ctl = atl = seed
+    out = []
+    for d, load in daily:
+        tsb = ctl - atl
+        ctl += (load - ctl) / FITNESS_DAYS
+        atl += (load - atl) / FATIGUE_DAYS
+        out.append((d, round(ctl, 1), round(atl, 1), round(tsb, 1)))
+    return out
+
+
+def clean_text(value, limit=60):
+    """Free text from the data (e.g. an activity's name, typed in Garmin
+    Connect): control characters removed, spaces collapsed, length capped.
+    It reaches the model only as data."""
+    if value is None:
+        return None
+    s = "".join(ch if ch.isprintable() else " " for ch in str(value))
+    s = " ".join(s.split())
+    return s if len(s) <= limit else s[:limit - 1] + "…"

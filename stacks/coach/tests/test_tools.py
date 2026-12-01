@@ -171,7 +171,53 @@ class Tools(WithTools):
         # sRPE before: 360 (1001) + 630 (climbing) + 200 (run by hand) = 1190 -> 297.5 -> 298
         self.assertEqual((load["srpe_last_7_days"], load["srpe_weekly_mean_previous_4_weeks"]), (225, 298))
         self.assertEqual(r["consecutive_training_days_before_today"], 2)     # strength 17th, run 16th
+        self.assertTrue(r["form"]["reliable"])
         self.assertEqual(r["missing"], [])
+
+    # ----- load model (fitness, fatigue, form)
+    def test_load_model_matches_the_daily_loads(self):
+        from coach import metrics
+        r = self.t.load_model("2026-03-18")
+        # km-effort by local day in the fixture (watch runs + the run logged by hand)
+        loads = {dt.date(2026, 2, 24): 6.0, dt.date(2026, 2, 26): 9.0, dt.date(2026, 3, 3): 11.0,
+                 dt.date(2026, 3, 7): 28.0, dt.date(2026, 3, 10): 12.5, dt.date(2026, 3, 16): 5.2}
+        start = dt.date(2026, 3, 18) - dt.timedelta(days=119)
+        exp = metrics.fitness_fatigue([(start + dt.timedelta(days=i), loads.get(start + dt.timedelta(days=i), 0))
+                                       for i in range(120)])[-1]
+        k = r["km_effort"]
+        self.assertEqual((k["fitness"], k["fatigue"], k["form"], k["days_with_load"]), (exp[1], exp[2], exp[3], 6))
+        self.assertEqual((r["days_since_watch_data"], r["reliable"], r["missing"]), (1, True, []))
+
+    def test_load_model_not_reliable_without_recent_data(self):
+        t = tools.Tools(self.t.r, tz=fixture.TZ, today=dt.date(2026, 4, 10))
+        r = t.load_model()
+        self.assertEqual((r["days_since_watch_data"], r["reliable"]), (24, False))
+        self.assertTrue(r["missing"])
+
+    # ----- plan compliance
+    def test_plan_compliance(self):
+        import json
+        import os
+        plan = {"days": [{"date": "2026-03-02", "sessions": [{"type": "other"}]},
+                         {"date": "2026-03-03", "sessions": [{"type": "run", "title": "Q1", "km": 10.0}]},
+                         {"date": "2026-03-04", "sessions": []},
+                         {"date": "2026-03-05", "sessions": [{"type": "run", "title": "Q2", "km": 8.0}]},
+                         {"date": "2026-03-06", "sessions": []},
+                         {"date": "2026-03-07", "sessions": [{"type": "run", "title": "Easy", "km": 20.0}]},
+                         {"date": "2026-03-08", "sessions": [{"type": "run", "title": "Long", "km": 5.0}]}]}
+        d = os.path.join(self.tmp.name, "plans")
+        os.makedirs(d, exist_ok=True)
+        with open(os.path.join(d, "2026-03-02.json"), "w") as f:
+            json.dump(plan, f)
+        t = tools.Tools(self.t.r, tz=fixture.TZ, today=dt.date(2026, 3, 18), plans_dir=d,
+                        manual_log=self.t.manual_log)
+        c = t.plan_compliance("2026-03-02")
+        self.assertEqual([r["status"] for r in c["sessions"]], ["done", "missed", "done", "missed"])
+        self.assertEqual((c["planned_km"], c["done_km"], c["km_share"], c["missed"]), (43.0, 30.0, 0.7, 2))
+        self.assertEqual(t.plan_compliance("2026-03-09")["missing"], ["plan of that week"])
+        self.assertIn("error", tools.call(t, "plan_compliance", {"monday": "2026-03-03"}))   # a Tuesday
+        eff = t.run_efficiency("2026-03-02", "2026-03-08")["plan_compliance"]
+        self.assertEqual((eff["missed"], len(eff["not_done"])), (2, 2))
 
     # ----- daily_summary, compare, coverage
     def test_daily_summary_lists_missing_days(self):

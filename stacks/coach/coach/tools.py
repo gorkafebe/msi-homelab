@@ -8,6 +8,7 @@ instead of guessing.
 """
 import datetime as dt
 import json
+import os
 import statistics
 import zoneinfo
 
@@ -61,7 +62,7 @@ def _q(s):
 
 class Tools:
     def __init__(self, reader, tz="UTC", manual_log=None, today=None, hr_max=None,
-                 zone_floors_pct=(50, 60, 70, 80, 90)):
+                 zone_floors_pct=(50, 60, 70, 80, 90), plans_dir=None):
         """reader: coach.influx.InfluxReader. tz: the athlete's time zone (days
         and weeks are local). manual_log: path of the JSON-lines log written
         by homelab-log (RPE and sessions the watch did not record).
@@ -69,6 +70,7 @@ class Tools:
         self.r = reader
         self.tz = zoneinfo.ZoneInfo(tz)
         self.manual_log = manual_log
+        self.plans_dir = plans_dir          # saved weekly plans (<monday>.json), for compliance
         self._today = today
         # With hr_max (the athlete's profile), heart-rate zones are computed from
         # the activity's own samples with these limits, not taken from Garmin.
@@ -135,7 +137,7 @@ class Tools:
                 "weekday": start.strftime("%A"),
                 "sport": metrics.sport_of(r.get("activityType")),
                 "garmin_type": r.get("activityType"),
-                "name": r.get("activityName"),
+                "name": metrics.clean_text(r.get("activityName")),
                 "distance_km": round(r["distance"] / 1000, 2) if r.get("distance") is not None else None,
                 "duration_min": round(r["elapsedDuration"] / 60, 1) if r.get("elapsedDuration") else None,
                 "moving_min": round(moving / 60, 1) if moving else None,
@@ -376,7 +378,15 @@ class Tools:
                 "definition": "climb-adjusted metres per heartbeat vs the median of the previous 8 weeks; "
                               "negative = worse than usual",
                 "runs_worst_first": out, "runs_without_data": skipped,
-                "plan_compliance": "not available: there is no weekly plan yet"}
+                "plan_compliance": self._compliance_of_week(a)}
+
+    def _compliance_of_week(self, day):
+        mon = day - dt.timedelta(days=day.weekday())
+        c = self.plan_compliance(mon.isoformat())
+        if c.get("missing"):
+            return "not available: no saved plan for that week"
+        return {k: c[k] for k in ("planned_km", "done_km", "km_share", "missed")} | {
+            "not_done": [r for r in c["sessions"] if r["status"] != "done"]}
 
     def readiness(self, date=None):
         """Facts for 'am I tired?': resting-HR trend and recent load (no advice)."""
@@ -401,7 +411,12 @@ class Tools:
             missing.append("resting_hr (not enough days to compare)")
         if not ke28:
             missing.append("running history of the previous 4 weeks")
+        lm = self.load_model(day.isoformat())
+        if not lm["reliable"]:
+            missing.append("recent watch data")
         return {"date": day.isoformat(),
+                "form": {"km_effort": lm["km_effort"], "srpe": lm["srpe"],
+                         "days_since_watch_data": lm["days_since_watch_data"], "reliable": lm["reliable"]},
                 "resting_hr": {"last_7_days": [v["value"] for v in rhr["values"][-7:]],
                                "signal": signal, "threshold": f"+{metrics.RHR_RISE_BPM} bpm for {metrics.RHR_DAYS} days"},
                 "load": {"km_effort_last_7_days": ke7, "km_effort_weekly_mean_previous_4_weeks": round(ke28 / 4, 1),
@@ -411,6 +426,92 @@ class Tools:
                          "srpe_last_7_days": srpe7, "srpe_weekly_mean_previous_4_weeks": round(srpe28 / 4) if srpe28 else None},
                 "consecutive_training_days_before_today": metrics.days_since_rest(training, day),
                 "missing": missing}
+
+    def _last_watch_day(self):
+        """Local date of the newest point the watch sent (daily stats or activity)."""
+        last = None
+        for m, field in (("DailyStats", "restingHeartRate"), ("ActivitySummary", "Activity_ID")):
+            rows = self.r.query(f'SELECT last("{field}") FROM "{m}"').get(m, [])
+            if rows:
+                d = self._local(rows[0]["time"]).date()
+                last = d if last is None or d > last else last
+        return last
+
+    def load_model(self, date=None):
+        """Fitness (42-day), fatigue (7-day) and form, for km-effort and sRPE.
+
+        Days without data count as rest; when the watch has not sent anything
+        for 7 days or more, the result says it is not reliable."""
+        day = _date(date, "date") if date else self.today()
+        start = day - dt.timedelta(days=119)
+        acts = self._all(start, day)
+        loads = {"km_effort": {}, "srpe": {}}
+        for x in acts:
+            d = dt.date.fromisoformat(x["date"])
+            if x["sport"] == "running" and x.get("km_effort"):
+                loads["km_effort"][d] = loads["km_effort"].get(d, 0) + x["km_effort"]
+            if x.get("srpe"):
+                loads["srpe"][d] = loads["srpe"].get(d, 0) + x["srpe"]
+        days = [start + dt.timedelta(days=i) for i in range(120)]
+        out = {"date": day.isoformat(), "method": "exponential averages: fitness 42 days, fatigue 7 days; "
+                                                  "form = yesterday's fitness - yesterday's fatigue"}
+        for key, per_day in loads.items():
+            series = metrics.fitness_fatigue([(d, per_day.get(d, 0)) for d in days])
+            _, ctl, atl, tsb = series[-1]
+            _, ctl7, _, _ = series[-8]
+            out[key] = {"fitness": ctl, "fatigue": atl, "form": tsb, "fitness_7_days_ago": ctl7,
+                        "days_with_load": len(per_day)}
+        last = self._last_watch_day()
+        stale = None if last is None else (day - last).days
+        out["days_since_watch_data"] = stale
+        out["reliable"] = stale is not None and stale < 7
+        out["missing"] = [] if out["reliable"] else ["recent watch data (days without data count as rest)"]
+        return out
+
+    def plan_compliance(self, monday):
+        """Planned against done for the week of a saved plan, session by session."""
+        mon = _date(monday, "monday")
+        if mon.weekday() != 0:
+            raise ToolError("monday must be a Monday")
+        path = os.path.join(self.plans_dir or "", mon.isoformat() + ".json")
+        if not self.plans_dir or not os.path.isfile(path):
+            return {"monday": mon.isoformat(), "missing": ["plan of that week"]}
+        with open(path, encoding="utf-8") as f:
+            plan = json.load(f)
+        done = [x for x in self._all(mon - dt.timedelta(days=1), mon + dt.timedelta(days=7))
+                if x["sport"] == "running"]
+        used, rows = set(), []
+        for d in plan["days"]:
+            for sess in d["sessions"]:
+                if sess.get("type") != "run":
+                    continue
+                pd = dt.date.fromisoformat(d["date"])
+                match = None
+                for off in (0, -1, 1):                       # the planned day, then the day before/after
+                    for j, x in enumerate(done):
+                        if j not in used and dt.date.fromisoformat(x["date"]) == pd + dt.timedelta(days=off):
+                            match = (j, x)
+                            break
+                    if match:
+                        break
+                row = {"date": d["date"], "planned": sess.get("title"), "planned_km": sess.get("km")}
+                if match:
+                    used.add(match[0])
+                    x = match[1]
+                    share = round(x["distance_km"] / sess["km"], 2) if sess.get("km") and x.get("distance_km") else None
+                    row.update(done_date=x["date"], done_km=x.get("distance_km"), share=share,
+                               status="done" if share is None or share >= 0.7 else "partial")
+                else:
+                    row["status"] = "missed"
+                rows.append(row)
+        planned_km = round(sum(r["planned_km"] or 0 for r in rows), 1)
+        done_km = round(sum(r.get("done_km") or 0 for r in rows), 1)
+        extra = [{"date": x["date"], "km": x.get("distance_km")} for j, x in enumerate(done)
+                 if j not in used and mon <= dt.date.fromisoformat(x["date"]) < mon + dt.timedelta(days=7)]
+        return {"monday": mon.isoformat(), "sessions": rows, "planned_km": planned_km, "done_km": done_km,
+                "km_share": round(done_km / planned_km, 2) if planned_km else None,
+                "missed": sum(1 for r in rows if r["status"] == "missed"),
+                "extra_runs": extra, "missing": []}
 
     def compare_periods(self, a_start, a_end, b_start, b_end):
         """Running totals for two date ranges, and B relative to A."""
@@ -481,6 +582,13 @@ SCHEMAS = [
     {"type": "function", "function": {"name": "readiness",
      "description": "Facts for questions about tiredness: resting heart rate of the last days against its baseline, load of the last 7 days against the previous 4 weeks, consecutive training days.",
      "parameters": {"type": "object", "properties": {"date": {"type": "string", "description": "YYYY-MM-DD; default today"}}}}},
+    {"type": "function", "function": {"name": "load_model",
+     "description": "Fitness, fatigue and form (exponential averages of daily load: 42 and 7 days) for km-effort and session RPE, and whether recent data are reliable. Use it for 'how is my form', 'am I fresher or more tired than usual'.",
+     "parameters": {"type": "object", "properties": {"date": {"type": "string", "description": "YYYY-MM-DD; default today"}}}}},
+    {"type": "function", "function": {"name": "plan_compliance",
+     "description": "Planned against done for one week of a saved plan, session by session (done, partial, missed, extra runs). Use it for 'how did last week go', 'what did I miss'.",
+     "parameters": {"type": "object", "properties": {"monday": {"type": "string", "description": "YYYY-MM-DD, a Monday"}},
+                    "required": ["monday"]}}},
     {"type": "function", "function": {"name": "compare_periods",
      "description": "Running totals of two date ranges, B/A ratios and the % change of B against A (negative = B is less).",
      "parameters": {"type": "object", "properties": {

@@ -46,6 +46,26 @@ class Metrics(unittest.TestCase):
         self.assertEqual(m.days_since_rest(days, D(2026, 3, 18)), 2)
         self.assertEqual(m.days_since_rest(days, D(2026, 3, 16)), 0)
 
+    def test_fitness_fatigue_step(self):
+        # 28 days of rest then 100 a day: fitness +100/42, fatigue +100/7 on the first day,
+        # form the next day = yesterday's fitness - yesterday's fatigue.
+        days = [(D(2026, 1, 1) + dt.timedelta(days=i), 0 if i < 28 else 100) for i in range(60)]
+        r = m.fitness_fatigue(days)
+        self.assertEqual(r[28][1:], (2.4, 14.3, 0.0))
+        self.assertEqual(r[29][3], -11.9)
+        self.assertLess(r[-1][3], 0)                      # loading: fatigue above fitness
+        self.assertEqual(m.fitness_fatigue([]), [])
+
+    def test_fitness_fatigue_seed(self):
+        # a steady 50 a day from the start: no start-up dip, form 0
+        r = m.fitness_fatigue([(D(2026, 1, 1) + dt.timedelta(days=i), 50) for i in range(40)])
+        self.assertEqual(r[-1][1:], (50.0, 50.0, 0.0))
+
+    def test_clean_text(self):
+        self.assertEqual(m.clean_text("Rodaje\n\x00 suave"), "Rodaje suave")
+        self.assertEqual(len(m.clean_text("x" * 200)), 60)
+        self.assertIsNone(m.clean_text(None))
+
     def test_ratio(self):
         self.assertEqual(m.ratio_to_mean(30, [20, None, 20]), 1.5)
         self.assertIsNone(m.ratio_to_mean(30, [None]))
