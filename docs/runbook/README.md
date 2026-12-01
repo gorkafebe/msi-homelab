@@ -46,7 +46,7 @@ Dates refer to the original setup in November 2026 (Ubuntu Server 24.04.5 LTS).
 | 18 | [Alerts](18-alerts.md) | verified (2026-11-30, ntfy; a real power event: not tried yet) |
 | 19 | [The local training agent: homelab-ask](19-training-agent.md) | verified (2026-12-01) |
 | 20 | [Automatic analysis after each activity, and homelab-log](20-activity-analysis.md) | done but not verified (installed 2026-12-01; no real activity yet) |
-| 21 | [The weekly plan: homelab-plan](21-weekly-plan.md) | planned on the server (verified on invented data) |
+| 21 | [The weekly plan: homelab-plan](21-weekly-plan.md) | done but not verified (installed 2026-12-01; the Sunday timer has not run yet) |
 
 Why each choice was made, with the alternatives: [docs/decisions/](../decisions/).
 What went wrong on the way: [docs/lessons.md](../lessons.md).
