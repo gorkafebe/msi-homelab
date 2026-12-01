@@ -107,7 +107,9 @@ Reopening it is the owner's call:
 Suggested order: CPU-only first to learn whether the use case is worth it; only
 then decide on the driver, measuring power before and after. The CPU
 measurements above show it is usable without the GPU for jobs that run in
-the background (an analysis in one to three minutes).
+the background (an analysis in one to three minutes). The GPU through the
+open driver (Mesa NVK) was measured on 2026-12-01: much faster, but unstable
+on kernel 6.8 ([decision 0040](decisions/0040-gpu-nvk-rejected-on-kernel-6-8.md)).
 
 ## Isolation
 

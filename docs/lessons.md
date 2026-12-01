@@ -86,6 +86,14 @@ compose file can add more ([decision 0026](decisions/0026-single-grafana-two-fol
 bit, so nobody could enter it ("Permission denied" listing `/app`). **Fix:**
 create the folder first with its own mode (`install -d -m 755 /app`).
 
+### The GPU stayed awake after a failed job on the open driver
+*Source: roadmap phase 4, 2026-12-01.* llama.cpp on Mesa NVK with nouveau's GSP firmware
+(kernel 6.8): fast in short benchmarks, but a job timeout (a model too big for the 6 GB) or a
+`VMM allocation failed` left nouveau unable to suspend the GPU (`can't suspend … -22`): awake,
+several watts, until a reboot. **Lesson:** a GPU benchmark is not a stability test — run the real
+workload repeatedly and check the GPU returns to D3cold after every job
+([decision 0040](decisions/0040-gpu-nvk-rejected-on-kernel-6-8.md)).
+
 ### The InfluxDB image runs as uid 1500
 A test InfluxDB on a tmpfs never finished its init: `mkdir /var/lib/influxdb/meta:
 permission denied`. **Fix:** `--tmpfs /var/lib/influxdb:uid=1500,gid=1500`.

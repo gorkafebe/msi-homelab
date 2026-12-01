@@ -114,6 +114,12 @@ recorded.
 
 ## Phase 4 — The GPU without the proprietary driver
 
+**Status:** done, **rejected on kernel 6.8** (2026-12-01,
+[decision 0040](decisions/0040-gpu-nvk-rejected-on-kernel-6-8.md)): with GSP
+the 4B model reads prompts 12.5× and writes 3.6× faster than the CPU, but under
+repeated use the GPU twice failed to suspend and stayed awake until a reboot.
+To retest on a newer kernel; otherwise phase 5.
+
 **Goal:** see how far the GPU goes on the open driver already in use.
 
 The open Vulkan driver (Mesa NVK, conformant on this generation) lets
