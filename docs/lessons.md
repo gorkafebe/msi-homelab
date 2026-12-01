@@ -57,6 +57,12 @@ counts towards load without using CPU. No effect measured. Open.
 
 ## Docker
 
+### `docker compose ps` refused to run without the env file
+*Source: training-agent install, 2026-12-01.* Compose interpolates the whole file for any
+command, even `ps` or `logs`, and the `${VAR:?…}` guards on the passwords stop it when `.env`
+is not given. **Fix:** pass `--env-file ../../.env` to every Compose command of a stack with
+required variables (`docs/GARMIN.md` now does).
+
 ### Permission denied on the Docker socket after joining the group
 *Source: P-01.* `usermod -aG docker` applies to **new** sessions. **Fix:** log out and in.
 Remember: the `docker` group is root-equivalent.

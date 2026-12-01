@@ -40,7 +40,7 @@ scripts/init-env.sh                     # adds the three InfluxDB passwords to .
 make garmin-build                       # builds both images from pinned sources
 cd stacks/monitoring
 docker compose -p <project> --env-file ../../.env -f compose.yaml -f ../garmin/compose.garmin.yaml up -d
-docker compose -p <project> -f compose.yaml -f ../garmin/compose.garmin.yaml ps
+docker compose -p <project> --env-file ../../.env -f compose.yaml -f ../garmin/compose.garmin.yaml ps
 ```
 
 `garmin-fetch` will show **unhealthy** and log `HOLD: no token file at ...`:
@@ -83,8 +83,8 @@ Then:
 Then restart the fetcher and watch it work:
 
 ```sh
-docker compose -p <project> -f compose.yaml -f ../garmin/compose.garmin.yaml restart garmin-fetch
-docker compose -p <project> -f compose.yaml -f ../garmin/compose.garmin.yaml logs -f garmin-fetch
+docker compose -p <project> --env-file ../../.env -f compose.yaml -f ../garmin/compose.garmin.yaml restart garmin-fetch
+docker compose -p <project> --env-file ../../.env -f compose.yaml -f ../garmin/compose.garmin.yaml logs -f garmin-fetch
 ```
 
 The first run fetches the last 7 days **counted back from now**. If the watch
@@ -141,11 +141,11 @@ any network, with no tokens, fake tokens and restarts
 **Release a hold** after fixing the cause (often: a new first login):
 
 ```sh
-docker compose -p <project> -f compose.yaml -f ../garmin/compose.garmin.yaml exec garmin-fetch \
+docker compose -p <project> --env-file ../../.env -f compose.yaml -f ../garmin/compose.garmin.yaml exec garmin-fetch \
   cat /home/appuser/.garminconnect/fetcher.hold        # when it stopped and the exit code
-docker compose -p <project> -f compose.yaml -f ../garmin/compose.garmin.yaml exec garmin-fetch \
+docker compose -p <project> --env-file ../../.env -f compose.yaml -f ../garmin/compose.garmin.yaml exec garmin-fetch \
   rm /home/appuser/.garminconnect/fetcher.hold
-docker compose -p <project> -f compose.yaml -f ../garmin/compose.garmin.yaml restart garmin-fetch
+docker compose -p <project> --env-file ../../.env -f compose.yaml -f ../garmin/compose.garmin.yaml restart garmin-fetch
 ```
 
 (A successful `garmin-login` removes the marker by itself.)
@@ -165,7 +165,7 @@ fetcher holds and the logs say so.
 ## Delete the tokens
 
 ```sh
-docker compose -p <project> -f compose.yaml -f ../garmin/compose.garmin.yaml stop garmin-fetch
+docker compose -p <project> --env-file ../../.env -f compose.yaml -f ../garmin/compose.garmin.yaml stop garmin-fetch
 docker run --rm --network none -v <project>_garmin-tokens:/t busybox:1.37.0 \
   rm -f /t/garmin_tokens.json /t/garmin_tokens.json.old /t/fetcher.hold
 ```
