@@ -137,6 +137,12 @@ back in D3cold within a minute of a job, and energy per job is not higher.
 
 ## Phase 5 — The proprietary driver (only if phase 4 falls short)
 
+**Status:** not pursued for now (owner's choice, 2026-12-01): the agent stays
+on the CPU, which already answers within a minute; the electricity cost is
+negligible ([decision 0039](decisions/0039-agent-energy-accounting.md)), so a
+GPU would only buy speed. Next step instead: retest the open driver on a
+newer kernel in a few months, with the evaluation's GPU mode.
+
 **Goal:** the fastest local inference, if it is worth its cost.
 
 Reopens [decision 0015](decisions/0015-power-saving-no-proprietary-driver.md):
