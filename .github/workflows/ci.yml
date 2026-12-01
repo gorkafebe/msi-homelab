@@ -33,6 +33,8 @@ jobs:
         run: make test
       - name: Garmin login and fetcher-wrapper tests (images built from pinned sources; tests run without network)
         run: make garmin-test
+      - name: Training-agent tools against a throwaway InfluxDB (invented data, no network)
+        run: make coach-test
 
   audit:
     runs-on: ubuntu-24.04

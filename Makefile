@@ -25,7 +25,7 @@ FORBIDDEN_PROJECTS := msi-monitor $(shell grep -v '^\#' scripts/forbidden-projec
 SHELLCHECK_IMAGE := koalaman/shellcheck:v0.11.0@sha256:61862eba1fcf09a484ebcc6feea46f1782532571a34ed51fedf90dd25f925a8d
 YAMLLINT_IMAGE := pipelinecomponents/yamllint:0.35.27@sha256:f7f7b4f8824839e33690a880dbe20944128b0dc9c55522a0b92a29b3a905cecf
 
-.PHONY: help guard env lint audit config test garmin-build garmin-test demo demo-down
+.PHONY: help guard env lint audit config test garmin-build garmin-test coach-test demo demo-down
 
 # Compose files. Paths inside them are relative to stacks/monitoring/.
 MONITORING := -f stacks/monitoring/compose.yaml
@@ -92,6 +92,9 @@ garmin-test: garmin-build ## Offline tests of the login script and the fetcher w
 	  -v "$(CURDIR)/stacks/garmin/tests:/app/tests:ro" --entrypoint python \
 	  msi-homelab/garmin-login:0.3.20 -I /app/tests/test_login.py
 	@stacks/garmin/tests/test-fetcher-wrapper.sh
+
+coach-test: ## Offline tests of the training agent's tools (throwaway InfluxDB, no network)
+	@stacks/coach/tests/run.sh
 
 demo: guard ## Demo with invented data: Grafana on http://127.0.0.1:13300 (needs .env)
 	@test -f "$(ENV_FILE)" || { echo "run scripts/init-env.sh first" >&2; exit 1; }

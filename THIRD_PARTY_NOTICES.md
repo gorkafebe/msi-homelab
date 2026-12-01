@@ -64,6 +64,22 @@ Upstream of garminconnect: <https://github.com/cyberjunky/python-garminconnect> 
 | `zricethezav/gitleaks` | `v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f` | `scripts/audit-public.sh`, CI | MIT |
 | `koalaman/shellcheck` | `v0.11.0@sha256:61862eba1fcf09a484ebcc6feea46f1782532571a34ed51fedf90dd25f925a8d` | `make lint`, CI | GPL-3.0 (tool only) |
 | `pipelinecomponents/yamllint` | `0.35.27@sha256:f7f7b4f8824839e33690a880dbe20944128b0dc9c55522a0b92a29b3a905cecf` | `make lint`, CI | GPL-3.0 (yamllint; tool only) |
+| `ghcr.io/ggml-org/llama.cpp` | `server-b12464@sha256:5b43086e3ba7ea5794d72904654f6cd41224a9b1c6ac0398f4940ee380d30f23` | training agent (`stacks/coach/`): model server, evaluation | MIT |
+
+`python` 3.14.2-alpine (above) also runs the training agent and its tests;
+`influxdb` (above) also serves its tests and evaluation.
+
+## Language models (downloaded by hand, not redistributed)
+
+Downloaded once from Hugging Face into a folder outside the repository, each
+checked against the SHA256 that Hugging Face publishes, mounted read-only.
+Hashes in [docs/ROADMAP_LOCAL_LLM.md](docs/ROADMAP_LOCAL_LLM.md).
+
+| Model | File (repository) | License |
+|---|---|---|
+| Qwen3.5-4B (**used**) | `Qwen3.5-4B-Q4_K_M.gguf` (ggml-org/Qwen3.5-4B-GGUF) | Apache-2.0 |
+| Gemma 4 E4B (evaluated) | `gemma-4-E4B-it-Q4_0.gguf` (ggml-org/gemma-4-E4B-it-GGUF) | Apache-2.0 |
+| Qwen3.5-9B (evaluated) | `Qwen_Qwen3.5-9B-Q4_K_M.gguf` (bartowski/Qwen_Qwen3.5-9B-GGUF) | Apache-2.0 |
 
 ## GitHub Actions
 
