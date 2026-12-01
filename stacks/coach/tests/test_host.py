@@ -145,3 +145,25 @@ class Planner(unittest.TestCase):
                 self.assertEqual((os.path.basename(path), plan["cautious"]), ("2026-12-07.md", False))
             finally:
                 planner.C.PLANS = old
+
+    def test_plan_content_only_when_opted_in(self):
+        import planner
+        sent = []
+        old = planner.P.post
+        planner.P.post = lambda url, title, text: sent.append((title, text))
+        try:
+            plan = {"monday": "2026-12-07", "phase": "base", "phase_week": None, "phase_weeks": None,
+                    "deload": False, "weeks_to_race": 18, "planned_km": 24.5, "planned_climb_m": 500,
+                    "planned_run_minutes": 185, "cautious": False, "signal_reasons": [],
+                    "days": [{"date": f"2026-12-{7 + i:02d}", "sessions": []} for i in range(7)]}
+            planner.push({"COACH_NTFY_URL": "https://ntfy.example/t"}, plan)
+            self.assertEqual([t for t, _ in sent], ["Entrenamiento"])              # off by default
+            sent.clear()
+            planner.push({"COACH_NTFY_URL": "https://ntfy.example/t", "COACH_NTFY_PLAN_CONTENT": "yes"}, plan)
+            self.assertEqual([t for t, _ in sent], ["Entrenamiento", "Plan de la semana"])
+            self.assertIn("Semana 7 dic", sent[1][1])
+            sent.clear()
+            self.assertFalse(planner.push({}, plan))                               # no topic: nothing
+            self.assertEqual(sent, [])
+        finally:
+            planner.P.post = old

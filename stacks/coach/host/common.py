@@ -30,7 +30,7 @@ PYTHON_IMAGE = ("python:3.14.2-alpine3.23"
 # Keys the host may read. INFLUXDB_READ_PASSWORD is not one of them: only
 # the agent's container reads it.
 HOST_KEYS = ("COACH_MODEL", "COACH_MODELS_DIR", "COACH_THREADS", "COACH_TZ", "COACH_INFLUX_VOLUME",
-             "COACH_NTFY_URL")
+             "COACH_NTFY_URL", "COACH_NTFY_PLAN_CONTENT")
 
 
 class Failure(Exception):

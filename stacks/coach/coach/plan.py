@@ -475,3 +475,52 @@ def render(plan, intro="", explanations=None, warnings=()):
     out += ["", "---", "_No es consejo médico. Revisa el plan antes de seguirlo; si algo duele, para. "
             "Cifras y reglas calculadas por el código; nunca se envía al reloj ni a Garmin._", ""]
     return "\n".join(out)
+
+
+# ------------------------------------------------------------ phone text
+DAY_SHORT = ["Lu", "Ma", "Mi", "Ju", "Vi", "Sá", "Do"]
+PHONE_LIMIT = 3800          # ntfy.sh turns longer messages into attachments
+
+
+def phone_text(plan, limit=PHONE_LIMIT):
+    """The plan as plain text for a phone push. Only sent when the owner of
+    the server opts in (COACH_NTFY_PLAN_CONTENT); no race name or date."""
+    mon = dt.date.fromisoformat(plan["monday"])
+    sun = mon + dt.timedelta(days=6)
+    head = f"Semana {_d(mon.isoformat())} – {_d(sun.isoformat())} · fase {PHASE_ES[plan['phase']]}"
+    if plan["phase_week"]:
+        head += f" ({plan['phase_week']}/{plan['phase_weeks']})"
+    if plan["deload"]:
+        head += " · descarga"
+    wtr = plan["weeks_to_race"]
+    lines = [head, f"{_km(plan['planned_km'])} km · +{plan['planned_climb_m']} m · ~{_hm(plan['planned_run_minutes'])} "
+             f"corriendo · " + (f"faltan {wtr} semanas" if wtr > 0 else "semana de carrera")]
+    if plan["cautious"]:
+        lines.append("⚠ Semana prudente: " + "; ".join(plan["signal_reasons"]) + " (homelab-plan normal)")
+    for i, d in enumerate(plan["days"]):
+        day = f"{DAY_SHORT[i]} {dt.date.fromisoformat(d['date']).day}"
+        if not d["sessions"]:
+            lines.append(f"{day}: descanso total")
+        for s in d["sessions"]:
+            parts = [s["title"]]
+            if s.get("minutes"):
+                parts.append(_hm(s["minutes"]))
+            if s.get("km"):
+                parts.append(f"{_km(s['km'])} km")
+            if s.get("climb_m"):
+                parts.append(f"+{s['climb_m']} m")
+            if s.get("zone") and s["zone"] != "—":
+                parts.append(s["zone"])
+            lines.append(f"{day}: " + " · ".join(parts))
+            if s["type"] == "run":
+                lines.append("   " + " / ".join(s["steps"]))
+            elif s["type"] == "gym":
+                lines.append("   " + "; ".join(f"{e[0]} {e[1]}" for e in s["exercises"]))
+    lines.append("No es consejo médico.")
+    text = "\n".join(lines)
+    if len(text.encode()) > limit:
+        cut = "\n… (completo: homelab-plan)"
+        while len((text + cut).encode()) > limit:
+            text = text.rsplit("\n", 1)[0]
+        text += cut
+    return text

@@ -23,8 +23,18 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import common as C  # noqa: E402
 import pipeline as P  # noqa: E402
 
+sys.path.insert(0, C.COACH_DIR)
+from coach import plan as plan_mod  # noqa: E402  (pure code, standard library only)
+
 DELIVER_AT = dt.time(20, 0)
 PLAN_TEXT = ("Entrenamiento", "Plan de la semana listo: homelab-plan")
+PLAN_CONTENT_TITLE = "Plan de la semana"
+
+
+def content_opt_in(conf):
+    """COACH_NTFY_PLAN_CONTENT=yes in agent.conf: also send the plan itself.
+    Off by default: it sends training data to the ntfy server (decision 0037)."""
+    return conf.get("COACH_NTFY_PLAN_CONTENT", "").lower() in ("yes", "si", "sí", "true", "1")
 
 
 def next_monday(today):
@@ -63,12 +73,14 @@ def generate(conf, monday, normal=False):
     return base + ".md", out["plan"]
 
 
-def push(conf):
-    """The fixed-text push; the plan itself never leaves the machine."""
+def push(conf, plan=None):
+    """The fixed-text push and, only if opted in, the plan as text."""
     if not conf.get("COACH_NTFY_URL"):
         return False
     try:
         P.post(conf["COACH_NTFY_URL"], *PLAN_TEXT)
+        if plan is not None and content_opt_in(conf):
+            P.post(conf["COACH_NTFY_URL"], PLAN_CONTENT_TITLE, plan_mod.phone_text(plan))
         return True
     except (OSError, C.Failure) as e:
         print(f"push not sent: {e}", file=sys.stderr)
@@ -102,24 +114,26 @@ def main(argv):
             print("· preparando el plan (1-2 min)…", file=sys.stderr)
             path, plan = generate(conf, monday, normal=argv[0] == "normal")
             print(f"Plan escrito: {path}")
-        if push(conf):
-            print("Aviso enviado a tu tema de ntfy.")
+        if push(conf, plan):
+            print("Aviso enviado a tu tema de ntfy" + (", con el plan." if content_opt_in(conf) else "."))
         if plan["cautious"]:
             print("⚠ Semana prudente por: " + "; ".join(plan["signal_reasons"]) +
                   ". Si te encuentras bien: homelab-plan normal")
         return 0
     if argv == ["--timer"]:
         monday = next_monday(today)
-        if existing(monday):
+        saved = existing(monday)
+        if saved:
+            plan = saved[1]
             print(f"plan already made: {plan_path(monday)}")
         else:
-            path, _ = generate(conf, monday)
+            path, plan = generate(conf, monday)
             print(f"plan written: {path}")
         now = dt.datetime.now()
         deliver = dt.datetime.combine(now.date(), DELIVER_AT)
         if now < deliver:
             time.sleep((deliver - now).total_seconds())
-        push(conf)
+        push(conf, plan)
         return 0
     print(__doc__.split("\n\n")[1], file=sys.stderr)
     return 2

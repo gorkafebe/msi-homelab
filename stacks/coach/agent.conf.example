@@ -27,3 +27,8 @@ COACH_TZ=
 #   pass generate -n training/ntfy-topic 32
 # then https://ntfy.sh/<that topic>. Empty: no pushes.
 COACH_NTFY_URL=
+
+# Also send the weekly plan itself (plain text, no race name or date) after
+# the "plan listo" push. It sends training data to the ntfy server: off unless
+# set to yes (decision 0037).
+COACH_NTFY_PLAN_CONTENT=no

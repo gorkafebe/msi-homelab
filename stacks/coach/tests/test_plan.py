@@ -85,6 +85,25 @@ class Season(unittest.TestCase):
             P.week_shape({"week": {"gym_day": "domingo"}})
 
 
+class PhoneText(unittest.TestCase):
+    def test_text_for_the_phone(self):
+        weeks = season(OTHER)
+        p = weeks[7][0]
+        t = P.phone_text(p)
+        self.assertTrue(t.startswith("Semana "))
+        self.assertIn("Do ", t)
+        self.assertIn("descanso total", t)
+        self.assertNotIn(RACE["name"], t)                  # no race name
+        self.assertNotIn("abr", t)                         # no race date
+        self.assertTrue(t.endswith("No es consejo médico."))
+
+    def test_long_text_is_cut(self):
+        p = season(OTHER)[7][0]
+        t = P.phone_text(p, limit=300)
+        self.assertLessEqual(len(t.encode()), 300)
+        self.assertTrue(t.endswith("(completo: homelab-plan)"))
+
+
 class Validator(unittest.TestCase):
     def setUp(self):
         weeks = season(OTHER)
