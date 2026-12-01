@@ -14,9 +14,24 @@
 # Details and threat model: docs/GARMIN.md, docs/SECURITY.md.
 
 services:
+  # One-shot, before InfluxDB: the socket folder (a volume, root-owned when
+  # new) must belong to InfluxDB's user (uid 1500) for it to create the
+  # socket. Same image, no network; exits at once (restart "no").
+  influxdb-socket-dir:
+    image: influxdb:1.11.8@sha256:300a2bb2fd9d66c476c4bd7ca3ce6135d485151cce19b605ef7ab2a000fa1845
+    restart: "no"
+    network_mode: none
+    user: "0"
+    entrypoint: ["sh", "-c", "chown 1500:1500 /run/influxdb && chmod 755 /run/influxdb"]
+    volumes:
+      - influxdb-socket:/run/influxdb
+
   influxdb:
     image: influxdb:1.11.8@sha256:300a2bb2fd9d66c476c4bd7ca3ce6135d485151cce19b605ef7ab2a000fa1845
     restart: unless-stopped
+    depends_on:
+      influxdb-socket-dir:
+        condition: service_completed_successfully
     # Host network like the rest of the stack, with every listener bound to
     # 127.0.0.1 by its own setting (no "ports:", which would bypass ufw).
     network_mode: host
@@ -26,6 +41,11 @@ services:
       # Backup/restore RPC service: listens on all interfaces by default
       # (port 8088). Loopback only here.
       INFLUXDB_BIND_ADDRESS: 127.0.0.1:${INFLUXDB_RPC_PORT:-8088}
+      # Also a Unix socket, for the training agent, which runs with no network
+      # at all (decision 0034). Same API and the same authentication; only
+      # containers that mount the influxdb-socket volume can reach it.
+      INFLUXDB_HTTP_UNIX_SOCKET_ENABLED: "true"
+      INFLUXDB_HTTP_BIND_SOCKET: /run/influxdb/influxdb.sock
       # Every request must carry a user and password.
       INFLUXDB_HTTP_AUTH_ENABLED: "true"
       # The HTTP access log would record query strings, and the Python client
@@ -45,6 +65,7 @@ services:
       INFLUXDB_READ_USER_PASSWORD: ${INFLUXDB_READ_PASSWORD:?run scripts/init-env.sh first}
     volumes:
       - influxdb-data:/var/lib/influxdb
+      - influxdb-socket:/run/influxdb
       # Run once, when an EMPTY volume is initialised, after the accounts
       # above exist: the image gives the writer WRITE only, but the fetcher
       # also READS the database to know where it stopped (without it, every
@@ -160,3 +181,5 @@ volumes:
   influxdb-data:
   # garmin_tokens.json (session tokens) and the fetcher's hold marker.
   garmin-tokens:
+  # InfluxDB's Unix socket (no data in it).
+  influxdb-socket:
