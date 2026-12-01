@@ -46,10 +46,21 @@ semana listo". Not medical advice; never sent to the watch.
    systemctl list-timers 'homelab-coach-*'
    ```
 
+4. Optional — **the plan's text on the phone** as well, right after the push
+   ([decision 0037](../decisions/0037-plan-text-through-ntfy-opt-in.md)): it
+   sends the week's sessions to the ntfy server, a third party.
+
+   ```sh
+   echo "COACH_NTFY_PLAN_CONTENT=yes" >> ~/.config/homelab/agent.conf
+   homelab-plan generar          # the plan is kept; the push and the text are sent again
+   ```
+
 ## Everyday use
 
 ```sh
 homelab-plan                       # the latest plan
+homelab-plan generar               # next week's plan; if it is already made, only the push (and text) again
+homelab-plan rehacer               # make it again on purpose (e.g. after changing the profile)
 homelab-plan normal                # after a cautious week, if you feel fine: the normal week
 homelab-plan generar 2027-01-11    # the plan of a given week (a Monday)
 homelab-log carrera 12 70 6 +400   # while the watch does not sync: log runs, or the plan cannot see them

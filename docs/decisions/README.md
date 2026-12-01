@@ -47,3 +47,4 @@ Statuses: **in force**, **executed** (a one-off action that was done),
 | [0034](0034-influxdb-unix-socket-for-agent.md) | InfluxDB also on a Unix socket, so the training agent runs with no network | in force |
 | [0035](0035-activity-analysis-and-pushes.md) | Automatic analysis of each activity; fixed-text pushes on a topic of their own | in force |
 | [0036](0036-weekly-plan-built-by-code.md) | The weekly plan is built and checked by the code; the model only explains it | in force |
+| [0037](0037-plan-text-through-ntfy-opt-in.md) | The weekly plan's text through ntfy, only on request | in force |
