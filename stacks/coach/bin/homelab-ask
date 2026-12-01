@@ -61,6 +61,8 @@ name="homelab-llm-$$"
 cleanup() { docker rm -f "$name" >/dev/null 2>&1 || true; }
 trap cleanup EXIT INT TERM
 
+# Energy of this job (CPU package counter through Prometheus; never blocks the answer).
+energy_token="$(python3 -I "$here/host/energy.py" start 2>/dev/null || echo '{}')"
 echo "· cargando el modelo…" >&2
 rm -f "$state/run/llama.sock"      # a socket left by a killed run would block the bind
 docker run -d --name "$name" --network none --read-only --user "$(id -u):$(id -g)" \
@@ -86,6 +88,7 @@ out="$(docker run --rm --network none --read-only --user "$(id -u):$(id -g)" "$@
     -v "$state/run:/llm" -v "$training:/training:ro" -w /app \
     "$PYTHON_IMAGE" python3 -m coach.cli ask "$question")"
 cleanup
+python3 -I "$here/host/energy.py" stop ask "$energy_token" >/dev/null 2>&1 || true
 
 answer="$(printf '%s' "$out" | jq -r '.answer')"
 warn="$(printf '%s' "$out" | jq -r 'if (.unsupported_numbers|length) > 0

@@ -92,6 +92,8 @@ for model in "$@"; do
         # Share the agent's lock with homelab-ask/-plan: never two models in RAM.
         mkdir -p "$lockdir"; exec 9>"$lockdir/lock"; flock 9
         start="$(date +%s.%N)"
+        # Optional: energy of each question (COACH_ENERGY_LOG set; never the panel's counters).
+        [ -z "${COACH_ENERGY_LOG:-}" ] || tok="$(COACH_ENERGY_TEXTFILE=0 python3 -I "$here/host/energy.py" start)"
         start_llama "$model"
         load_s="$(echo "$(date +%s.%N) - $start" | bc | cut -c1-4)"
         # Watchdog: stop the model if the CPU stays above 90 °C for 3 minutes.
@@ -104,6 +106,7 @@ for model in "$@"; do
         printf '%s [load %ss] ' "$tag" "$load_s"
         harness ask "$q" "/out/$tag/$q.json" || echo "$q: harness error"
         docker rm -f "$llama" >/dev/null
+        [ -z "${COACH_ENERGY_LOG:-}" ] || COACH_ENERGY_TEXTFILE=0 python3 -I "$here/host/energy.py" stop ask "$tok"
         wait $tp || true
         flock -u 9
         tmax="$(sort -n "$results/$tag/$q.temps" | tail -1)"

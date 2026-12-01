@@ -22,6 +22,7 @@ import time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import common as C  # noqa: E402
 import pipeline as P  # noqa: E402
+import energy  # noqa: E402
 
 sys.path.insert(0, C.COACH_DIR)
 from coach import plan as plan_mod  # noqa: E402  (pure code, standard library only)
@@ -65,8 +66,11 @@ def existing(monday):
 def generate(conf, monday, normal=False):
     if not os.path.isfile(C.PROFILE):
         raise C.Failure(f"no athlete profile at {C.PROFILE}")
-    with C.Lock(), C.Model(conf):
-        out = C.agent(conf, "plan", monday.isoformat(), *(["normal"] if normal else []))
+    with C.Lock():
+        token = energy.start()
+        with C.Model(conf):
+            out = C.agent(conf, "plan", monday.isoformat(), *(["normal"] if normal else []))
+        energy.record(energy.stop("plan", token))
     base = os.path.join(C.PLANS, monday.isoformat())
     C.write_private(base + ".json", json.dumps(out["plan"], ensure_ascii=False, indent=1))
     C.write_private(base + ".md", out["markdown"])

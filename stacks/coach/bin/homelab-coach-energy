@@ -1,0 +1,4 @@
+#!/bin/sh
+# homelab-coach-energy [YYYY-MM]: the training agent's energy and cost in a month.
+# See stacks/coach/host/energy.py (system python3, standard library only).
+exec python3 -I "$(dirname "$(readlink -f "$0")")/../host/energy.py" report "$@"

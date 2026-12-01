@@ -21,6 +21,7 @@ plan ([runbook 21](../../docs/runbook/21-weekly-plan.md)). Design and results:
 | `athlete.toml.example` | template of the private athlete profile (`~/.config/homelab/athlete.toml`, mode 600) |
 | `coach/analysis.py` | the analysis of one activity: figures and tables by the code, a short comment by the model, checked |
 | `host/` | the host side (system Python, standard library): the timer's pass (`pipeline.py`: state, RPE wait, fixed-text pushes, quiet hours) and `homelab-log` (`logbook.py`); the only part with a network, for the pushes |
+| `host/energy.py`, `bin/homelab-coach-energy` | each job's energy from the CPU package counter (RAPL, through Prometheus) and its cost; private log and generic panel counters ([runbook 22](../../docs/runbook/22-agent-energy.md)) |
 | `host/planner.py`, `bin/homelab-plan` | the plan command and the Sunday timer's job |
 | `bin/homelab-coach-analyze`, `bin/homelab-log` | their commands |
 | `bin/homelab-ask` | the command: lock, start the model (no network, Unix socket), run the agent, stop the model, keep the history in `~/training` |

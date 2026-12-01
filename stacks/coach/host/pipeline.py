@@ -20,6 +20,7 @@ import urllib.request
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import common as C  # noqa: E402
+import energy  # noqa: E402
 
 SCAN_DAYS = 14
 NEW_WITHIN_DAYS = 7
@@ -93,6 +94,7 @@ def post(url, title, text):
 
 def analyse(conf, state, ids, notify=True):
     done = []
+    token = energy.start()
     with C.Model(conf):
         for aid in ids:
             rec = state["activities"].setdefault(aid, {"status": "waiting", "first_seen": time.time()})
@@ -111,6 +113,8 @@ def analyse(conf, state, ids, notify=True):
                 queue(state, "ready")
             done.append(path)
             print(f"analysis written: {path}")
+    if done:
+        energy.record(energy.stop("analysis", token, len(done)))
     return done
 
 

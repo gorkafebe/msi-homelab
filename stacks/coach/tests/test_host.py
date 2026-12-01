@@ -167,3 +167,50 @@ class Planner(unittest.TestCase):
             self.assertEqual(sent, [])
         finally:
             planner.P.post = old
+
+
+class Energy(unittest.TestCase):
+    def test_compute(self):
+        import energy
+        # 30 s window, 630 J -> 21 W average; idle 4 W; a 40 s job -> (21 - 4) x 40 = 680 J added
+        self.assertEqual(energy.compute((100.0, 1000.0), (130.0, 1630.0), 4.0, 40.0), (30.0, 21.0, 680.0))
+        self.assertEqual(energy.compute((100.0, 1000.0), (100.0, 1000.0), 4.0, 10.0), (None, None, None))
+        self.assertEqual(energy.compute((100.0, 9000.0), (130.0, 10.0), 4.0, 30.0), (None, None, None))   # wrap
+        self.assertEqual(energy.compute(None, (130.0, 10.0), 4.0, 30.0), (None, None, None))
+        self.assertEqual(energy.compute((100.0, 0.0), (130.0, 30.0), 4.0, 30.0)[2], 0.0)   # never negative
+
+    def test_counters_round_trip(self):
+        import os
+        import tempfile
+        import energy
+        rec = {"kind": "ask", "jobs": 1, "seconds": 20.0, "added_j": 500.0, "cost_eur": 0.00003, "ts": 1000}
+        text = energy.counters_text({}, rec)
+        self.assertIn('homelab_coach_jobs_total{kind="ask"} 1', text)
+        self.assertIn('homelab_coach_energy_joules_total{kind="ask"} 500', text)
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, "coach.prom")
+            with open(p, "w") as f:
+                f.write(text)
+            again = energy.counters_text(energy.read_counters(p), dict(rec, kind="ask", ts=2000))
+        self.assertIn('homelab_coach_jobs_total{kind="ask"} 2', again)
+        self.assertIn('homelab_coach_job_seconds_total{kind="ask"} 40', again)
+        self.assertIn('homelab_coach_last_job_timestamp_seconds{kind="ask"} 2000', again)
+        # an unmeasured job counts as a job, adds no energy
+        third = energy.counters_text({("homelab_coach_jobs_total", "plan"): 1.0},
+                                     {"kind": "plan", "jobs": 1, "seconds": 60.0, "added_j": None,
+                                      "cost_eur": None, "ts": 3})
+        self.assertIn('homelab_coach_jobs_total{kind="plan"} 2', third)
+        self.assertNotIn("homelab_coach_energy_joules_total", third)
+
+    def test_month_summary(self):
+        import energy
+        ts = int(dt.datetime(2026, 12, 3, 12).timestamp())
+        recs = [{"ts": ts, "kind": "ask", "jobs": 1, "seconds": 30, "added_j": 3600, "cost_eur": 0.0002},
+                {"ts": ts, "kind": "ask", "jobs": 1, "seconds": 30, "added_j": None, "cost_eur": None},
+                {"ts": ts, "kind": "analysis", "jobs": 2, "seconds": 60, "added_j": 7200, "cost_eur": 0.0004},
+                {"ts": int(dt.datetime(2026, 11, 3).timestamp()), "kind": "ask", "jobs": 1, "seconds": 1,
+                 "added_j": 1, "cost_eur": 0}]
+        s = energy.summary(recs, "2026-12")
+        self.assertEqual((s["ask"]["jobs"], s["ask"]["added_wh"], s["ask"]["measured"]), (2, 1.0, 1))
+        self.assertEqual((s["analysis"]["jobs"], s["analysis"]["added_wh"]), (2, 2.0))
+        self.assertNotIn("plan", s)
