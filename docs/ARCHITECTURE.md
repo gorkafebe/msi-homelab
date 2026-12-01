@@ -57,6 +57,7 @@ flowchart LR
 | Garmin Connect → garmin-fetch → InfluxDB | health data, activities | every 5 min, only with valid tokens |
 | Prometheus, InfluxDB → Grafana | queries when a chart is drawn | on demand |
 | InfluxDB (Unix socket) → training agent ↔ local model | fixed read-only queries; the model sees only what the tools return | per question; one pass every 15 min (new activities); Sunday evening (plan) |
+| host scripts → Prometheus (loopback) and the textfile folder | each agent job's energy: two counter samples, the idle power, the price; generic counters per kind (`coach.prom`) | per job |
 | host scripts → ntfy (optional) | fixed texts ("análisis listo", "plan listo"); the plan's text only if opted in ([0037](decisions/0037-plan-text-through-ntfy-opt-in.md)) | per activity or plan |
 
 ## Ports (all bound to 127.0.0.1)

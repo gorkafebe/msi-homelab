@@ -49,3 +49,4 @@ Statuses: **in force**, **executed** (a one-off action that was done),
 | [0036](0036-weekly-plan-built-by-code.md) | The weekly plan is built and checked by the code; the model only explains it | in force |
 | [0037](0037-plan-text-through-ntfy-opt-in.md) | The weekly plan's text through ntfy, only on request | in force |
 | [0038](0038-fitness-fatigue-form-and-compliance.md) | Fitness, fatigue and form; plan compliance; text from the data is data | in force |
+| [0039](0039-agent-energy-accounting.md) | The training agent's energy, measured per job from RAPL | in force |

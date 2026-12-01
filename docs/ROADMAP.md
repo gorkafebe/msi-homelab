@@ -93,6 +93,11 @@ valid; the test session and the zone update tested; decision page.
 
 ## Phase 3 — The agent's energy and heat, measured
 
+**Status:** built and first figures taken (2026-12-01,
+[decision 0039](decisions/0039-agent-energy-accounting.md)): about 0.35 Wh
+and 45 s per question with 6 threads, 0.41 Wh and 51 s with 4, same heat;
+6 threads kept. A month of real jobs still to collect.
+
 **Goal:** know what each answer, analysis and plan costs, before deciding on
 the GPU.
 
