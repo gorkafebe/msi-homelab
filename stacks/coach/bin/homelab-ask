@@ -1,0 +1,108 @@
+#!/bin/sh
+# homelab-ask: ask the local training agent a question about your own data.
+#
+#   homelab-ask "¿cuántos km llevo este mes?"
+#   homelab-ask --debug "…"          also the tools called, timings and tokens
+#
+# Each question starts the model (llama.cpp, no network, Unix socket), runs
+# the agent (no network, read-only, reads InfluxDB through its Unix socket
+# with the read-only account) and stops the model again. Nothing leaves the
+# machine. Questions and answers are kept in ~/training/ask/ (mode 700).
+#
+# Settings: ~/.config/homelab/agent.conf (mode 600, see agent.conf.example).
+# This script reads only the non-secret keys; the password is read by the
+# agent's container, which gets the file mounted read-only.
+set -eu
+
+debug=0
+if [ "${1:-}" = "--debug" ]; then debug=1; shift; fi
+if [ $# -ne 1 ] || [ -z "$1" ]; then
+    echo 'usage: homelab-ask [--debug] "pregunta"' >&2; exit 2
+fi
+question="$1"
+
+here="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"          # stacks/coach
+conf="${COACH_CONF:-$HOME/.config/homelab/agent.conf}"
+state="${XDG_STATE_HOME:-$HOME/.local/state}/homelab-coach"       # socket + prompt cache
+training="${COACH_TRAINING_DIR:-$HOME/training}"
+
+LLAMA_IMAGE=ghcr.io/ggml-org/llama.cpp:server-b12464@sha256:5b43086e3ba7ea5794d72904654f6cd41224a9b1c6ac0398f4940ee380d30f23
+PYTHON_IMAGE=python:3.14.2-alpine3.23@sha256:31da4cb527055e4e3d7e9e006dffe9329f84ebea79eaca0a1f1c27ce61e40ca5
+
+[ -f "$conf" ] || { echo "missing $conf (see stacks/coach/agent.conf.example)" >&2; exit 1; }
+case "$(stat -c %a "$conf")" in 600|400) ;; *) echo "$conf must be mode 600" >&2; exit 1 ;; esac
+get() { sed -n "s/^[[:space:]]*$1[[:space:]]*=[[:space:]]*//p" "$conf" | tail -1 | tr -d "\"'"; }
+COACH_MODEL="$(get COACH_MODEL)"
+models="$(get COACH_MODELS_DIR)"; models="${models:-$HOME/llm/models}"
+threads="$(get COACH_THREADS)"; threads="${threads:-6}"
+COACH_TZ="$(get COACH_TZ)"; COACH_TZ="${COACH_TZ:-$(timedatectl show -p Timezone --value 2>/dev/null || echo UTC)}"
+influx_volume="$(get COACH_INFLUX_VOLUME)"
+export COACH_MODEL COACH_TZ
+if [ -z "$COACH_MODEL" ] || [ ! -f "$models/$COACH_MODEL" ]; then
+    echo "model file not found: $models/$COACH_MODEL" >&2; exit 1
+fi
+if [ -z "$influx_volume" ] || ! docker volume inspect "$influx_volume" >/dev/null 2>&1; then
+    echo "COACH_INFLUX_VOLUME is not an existing volume (e.g. <project>_influxdb-socket)" >&2; exit 1
+fi
+case "$threads" in ''|*[!0-9]*) echo "COACH_THREADS must be a number" >&2; exit 1 ;; esac
+
+umask 077
+mkdir -p "$state/run" "$state/cache" "$training/ask" "$training/logs"
+[ -f "$training/log.jsonl" ] || : > "$training/log.jsonl"
+
+# One model at a time on this machine (RAM): wait for any other job.
+exec 9>"$state/lock"
+if ! flock -n 9; then
+    echo "· otro trabajo del agente está en marcha; esperando…" >&2
+    flock -w 900 9 || { echo "still busy after 15 minutes" >&2; exit 1; }
+fi
+
+name="homelab-llm-$$"
+cleanup() { docker rm -f "$name" >/dev/null 2>&1 || true; }
+trap cleanup EXIT INT TERM
+
+echo "· cargando el modelo…" >&2
+rm -f "$state/run/llama.sock"      # a socket left by a killed run would block the bind
+docker run -d --name "$name" --network none --read-only --user "$(id -u):$(id -g)" \
+    -v "$models:/models:ro" -v "$state/run:/llm" -v "$state/cache:/cache" \
+    --entrypoint /app/llama "$LLAMA_IMAGE" \
+    serve -m "/models/$COACH_MODEL" --host /llm/llama.sock -t "$threads" -c 16384 --no-webui \
+    --reasoning off --slot-save-path /cache --cache-ram 256 >/dev/null
+i=0
+until docker exec "$name" curl -sf --unix-socket /llm/llama.sock http://x/health >/dev/null 2>&1; do
+    i=$((i + 1))
+    if [ $i -gt 300 ] || ! docker inspect -f '{{.State.Running}}' "$name" 2>/dev/null | grep -q true; then
+        echo "the model server did not start:" >&2; docker logs "$name" 2>&1 | tail -5 >&2; exit 1
+    fi
+    sleep 0.2
+done
+
+profile="${COACH_PROFILE:-$HOME/.config/homelab/athlete.toml}"     # optional: own heart-rate zones
+set --
+[ -f "$profile" ] && set -- -v "$profile:/run/secrets/athlete.toml:ro"
+out="$(docker run --rm --network none --read-only --user "$(id -u):$(id -g)" "$@" \
+    -e PYTHONDONTWRITEBYTECODE=1 -e PYTHONPATH=/app -e COACH_MODEL -e COACH_TZ \
+    -v "$here:/app:ro" -v "$conf:/run/secrets/agent.conf:ro" -v "$influx_volume:/influx:ro" \
+    -v "$state/run:/llm" -v "$training:/training:ro" -w /app \
+    "$PYTHON_IMAGE" python3 -m coach.cli ask "$question")"
+cleanup
+
+answer="$(printf '%s' "$out" | jq -r '.answer')"
+warn="$(printf '%s' "$out" | jq -r 'if (.unsupported_numbers|length) > 0
+    then "⚠ cifras no verificadas (no salen de ninguna herramienta): " + (.unsupported_numbers|map(tostring)|join(", ")) else "" end')"
+echo
+printf '%s\n' "$answer"
+[ -z "$warn" ] || printf '\n%s\n' "$warn"
+if [ $debug -eq 1 ]; then
+    printf '%s' "$out" | jq -r '"\n--- \(.model), \(.seconds) s, prompt \(.usage.prompt_tokens) tokens (\(.usage.prompt_ms/1000|floor) s), answer \(.usage.completion_tokens) tokens",
+        (.steps[] | "  \(.tool) \(.arguments) \(.ms) ms\(if .error then " ERROR " + .error else "" end)")'
+fi
+
+# History (Markdown, one file per month) and the query log.
+now="$(date '+%Y-%m-%d %H:%M')"
+{
+    printf '## %s — %s\n\n%s\n' "$now" "$question" "$answer"
+    [ -z "$warn" ] || printf '\n%s\n' "$warn"
+    printf '%s' "$out" | jq -r '"\n_\(.model) · \(.seconds) s · herramientas: \(.steps|map(.tool)|join(", "))_\n"'
+} >> "$training/ask/$(date +%Y-%m).md"
+printf '%s' "$out" | jq -c --arg q "$now" '.queries[] + {asked: $q}' >> "$training/logs/queries.jsonl"

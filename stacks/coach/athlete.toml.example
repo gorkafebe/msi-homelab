@@ -1,0 +1,26 @@
+# The athlete profile of the training agent. Copy to
+# ~/.config/homelab/athlete.toml, mode 600, and fill in. NEVER commit the real one:
+# it describes a person.
+#
+#   install -m 600 stacks/coach/athlete.toml.example ~/.config/homelab/athlete.toml
+
+[race]
+name = "<race>"
+distance_km = 25
+elevation_gain_m = 1500
+date = "2027-04-18"               # YYYY-MM-DD
+date_is_approximate = true
+
+[heart_rate]
+max_bpm = 190                     # measured, or an estimate (Tanaka: 208 - 0.7 x age)
+zone_floors_pct = [50, 60, 70, 80, 90]   # Z1..Z5 lower limits, % of max_bpm
+
+[current]                         # where the plan starts
+km_per_week = 20
+
+[week]
+# One role per day, Monday..Sunday: rest | quality1 | quality2 | easy | long | other
+days = ["rest", "quality1", "easy", "quality2", "easy", "easy", "long"]
+other_title = "Otro deporte"      # what the "other" days are, if any
+# extra_easy_day = "<day>"        # an "other" day with an easy run before it, from the build phase
+gym_day = "martes"                # a quality day, or remove for no gym

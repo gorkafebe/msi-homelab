@@ -1,0 +1,17 @@
+# /etc/systemd/system/homelab-coach-plan.timer
+#
+# Sunday at 19:40: the plan is made in 1-2 minutes and announced at 20:00.
+# Persistent=true: if the machine was off, the plan is made when it is back.
+#
+# Install:  sudo systemctl daemon-reload && sudo systemctl enable --now homelab-coach-plan.timer
+# Check:    systemctl list-timers 'homelab-*'
+# Undo:     sudo systemctl disable --now homelab-coach-plan.timer && sudo rm <this file> <the .service>
+[Unit]
+Description=Training agent weekly plan, Sunday 19:40
+
+[Timer]
+OnCalendar=Sun *-*-* 19:40:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

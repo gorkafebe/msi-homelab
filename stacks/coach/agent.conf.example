@@ -1,0 +1,29 @@
+# Settings of the training agent. Copy to ~/.config/homelab/agent.conf,
+# mode 600, and fill in. Never commit the real file.
+#
+#   install -m 600 stacks/coach/agent.conf.example ~/.config/homelab/agent.conf
+
+# Password of the read-only InfluxDB account (the value of
+# INFLUXDB_READ_PASSWORD in the repository's .env). Read only by the
+# agent's container; the shell scripts never read this key.
+INFLUXDB_READ_PASSWORD=change-me
+
+# The InfluxDB Unix-socket volume of the Garmin module: <project>_influxdb-socket.
+COACH_INFLUX_VOLUME=<project>_influxdb-socket
+
+# Model file in COACH_MODELS_DIR (checked against its SHA256 when downloaded;
+# see docs/ROADMAP_LOCAL_LLM.md).
+COACH_MODEL=Qwen3.5-4B-Q4_K_M.gguf
+COACH_MODELS_DIR=/home/<user>/llm/models
+
+# CPU threads for the model (6 = the performance cores, measured best).
+COACH_THREADS=6
+
+# Your time zone (days and Monday-Sunday weeks are local). Empty: the server's.
+COACH_TZ=
+
+# ntfy topic for the agent's pushes only ("apunta el RPE", "análisis listo"):
+# fixed texts, no data. A topic of its own, not the alerts' one, e.g.
+#   pass generate -n training/ntfy-topic 32
+# then https://ntfy.sh/<that topic>. Empty: no pushes.
+COACH_NTFY_URL=

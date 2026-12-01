@@ -1,0 +1,23 @@
+# /etc/systemd/system/homelab-coach-analyze.service
+#
+# The training agent's pass: find new activities, wait for the RPE, write the
+# analyses in ~/training/analyses, send fixed-text pushes (runbook page 20).
+# Started by homelab-coach-analyze.timer. Runs as your user, which must be in
+# the "docker" group; replace <user> and <repo> (absolute path of this repository).
+#
+# Run now:  sudo systemctl start homelab-coach-analyze.service
+# Logs:     journalctl -u homelab-coach-analyze.service -n 50
+[Unit]
+Description=Training agent: analyse new activities
+Wants=docker.service
+After=docker.service network-online.target
+
+[Service]
+Type=oneshot
+User=<user>
+ExecStart=<repo>/stacks/coach/bin/homelab-coach-analyze
+# Background priority: the model runs on the CPU.
+Nice=10
+IOSchedulingClass=idle
+NoNewPrivileges=yes
+PrivateTmp=yes

@@ -1,0 +1,17 @@
+# /etc/systemd/system/homelab-coach-analyze.timer
+#
+# Every 15 minutes (the Garmin fetcher polls every 5).
+#
+# Install:  sudo systemctl daemon-reload && sudo systemctl enable --now homelab-coach-analyze.timer
+# Check:    systemctl list-timers 'homelab-*'
+# Undo:     sudo systemctl disable --now homelab-coach-analyze.timer && sudo rm <this file> <the .service>
+[Unit]
+Description=Training agent pass every 15 minutes
+
+[Timer]
+OnCalendar=*:0/15
+RandomizedDelaySec=60
+Persistent=true
+
+[Install]
+WantedBy=timers.target

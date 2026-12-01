@@ -1,0 +1,23 @@
+# /etc/systemd/system/homelab-coach-plan.service
+#
+# The training agent's weekly plan (runbook page 21): made on Sunday evening
+# for the next Monday-Sunday, written to ~/training/plans, and a fixed-text
+# push at 20:00. Started by homelab-coach-plan.timer. Runs as your user (in
+# the "docker" group); replace <user> and <repo>.
+#
+# Run now:  sudo systemctl start homelab-coach-plan.service
+# Logs:     journalctl -u homelab-coach-plan.service -n 50 --no-pager
+[Unit]
+Description=Training agent: weekly plan
+Wants=docker.service
+After=docker.service network-online.target
+
+[Service]
+Type=oneshot
+User=<user>
+ExecStart=<repo>/stacks/coach/bin/homelab-plan --timer
+Nice=10
+IOSchedulingClass=idle
+NoNewPrivileges=yes
+PrivateTmp=yes
+TimeoutStartSec=45min

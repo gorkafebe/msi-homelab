@@ -1,0 +1,3 @@
+#!/bin/sh
+# homelab-log: see stacks/coach/host/logbook.py (system python3, standard library only).
+exec python3 -I "$(dirname "$(readlink -f "$0")")/../host/logbook.py" "$@"
