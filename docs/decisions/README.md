@@ -44,3 +44,6 @@ Statuses: **in force**, **executed** (a one-off action that was done),
 | [0031](0031-nightly-restic-without-stopping.md) | Nightly restic backup without stopping services; local until a second medium exists | in force |
 | [0032](0032-pass-password-store.md) | pass as the password store, hosted on the server with a clone | in force |
 | [0033](0033-grafana-alerting-provisioned.md) | Alerts with Grafana alerting, provisioned from git; one channel chosen in .env | in force |
+| [0034](0034-influxdb-unix-socket-for-agent.md) | InfluxDB also on a Unix socket, so the training agent runs with no network | in force |
+| [0035](0035-activity-analysis-and-pushes.md) | Automatic analysis of each activity; fixed-text pushes on a topic of their own | in force |
+| [0036](0036-weekly-plan-built-by-code.md) | The weekly plan is built and checked by the code; the model only explains it | in force |
