@@ -1,10 +1,9 @@
 # Roadmap: a local language model over the Garmin data
 
-**Status: feasibility measured on CPU, tools built and models evaluated
-(2026-12-01); the question command `homelab-ask` runs on the server and the
-automatic analysis after each activity and the weekly plan are built
-([stacks/coach/](../stacks/coach/), runbooks 19–21).** The measurements
-below are **verified** on this machine; figures marked *estimate* are not.
+**Status: in use on the server (2026-12-01)** — [stacks/coach/](../stacks/coach/),
+runbooks [19](runbook/19-training-agent.md), [20](runbook/20-activity-analysis.md)
+and [21](runbook/21-weekly-plan.md). The measurements below are **verified** on
+this machine; figures marked *estimate* are not.
 
 ## Goal
 

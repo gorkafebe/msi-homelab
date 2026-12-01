@@ -1,6 +1,7 @@
 # Architecture
 
-One laptop running Ubuntu Server; two Docker Compose files; one Grafana.
+One laptop running Ubuntu Server; two Docker Compose files; one Grafana; an
+optional training agent started on demand.
 
 ```mermaid
 flowchart LR
@@ -34,6 +35,14 @@ flowchart LR
   login -.->|one manual login| garmin
   ts["tailscaled (serve, tailnet only)"] -->|HTTP| graf
   you["Your laptop or phone<br/>(Tailscale)"] -.->|WireGuard| ts
+  subgraph coach["stacks/coach (optional, on demand, --network none)"]
+    agent["agent<br/>(read-only tools)"]
+    llm["llama-server<br/>(local model)"]
+  end
+  influx -->|Unix socket, reader account| agent
+  agent <-->|Unix socket| llm
+  agent -->|files| tr["~/training<br/>(answers, analyses, plans)"]
+  hostjob["host scripts and timers"] -.->|fixed-text pushes| ntfy(("ntfy"))
 ```
 
 ## Data flows
@@ -47,6 +56,8 @@ flowchart LR
 | blackbox-exporter → a local web app (optional) | GET health URLs | every 30 s |
 | Garmin Connect → garmin-fetch → InfluxDB | health data, activities | every 5 min, only with valid tokens |
 | Prometheus, InfluxDB → Grafana | queries when a chart is drawn | on demand |
+| InfluxDB (Unix socket) → training agent ↔ local model | fixed read-only queries; the model sees only what the tools return | per question; one pass every 15 min (new activities); Sunday evening (plan) |
+| host scripts → ntfy (optional) | fixed texts only ("análisis listo", "plan listo"), no data | per activity or plan |
 
 ## Ports (all bound to 127.0.0.1)
 
@@ -68,6 +79,7 @@ flowchart LR
 | `<project>_textfile-gen` | `.prom` files | tmpfs, 1 MB, rebuilt at start |
 | `<project>_influxdb-data` | Garmin time series | yes |
 | `<project>_garmin-tokens` | session tokens, hold marker | yes |
+| `<project>_influxdb-socket` | InfluxDB's Unix socket, for the training agent | no data in it |
 
 The volume **keys** match the original deployment, so the same project name
 adopts its history ([decision 0024](decisions/0024-adopt-existing-volumes.md)).
@@ -83,6 +95,10 @@ adopts its history ([decision 0024](decisions/0024-adopt-existing-volumes.md)).
   ([0026](decisions/0026-single-grafana-two-folders.md)).
 - The upstream Garmin dashboard is vendored unchanged and transformed by a
   deterministic script that CI re-runs ([0029](decisions/0029-heatmap-without-plugin.md)).
+- The training agent opens no port: the model and the agent run with no network
+  and talk through Unix sockets ([0034](decisions/0034-influxdb-unix-socket-for-agent.md));
+  the code computes every figure and the model only writes text around them
+  ([0036](decisions/0036-weekly-plan-built-by-code.md)).
 
 ## Resource use
 
@@ -90,4 +106,7 @@ Measured on the original deployment (2026-11-02/03, idle): Grafana ~210–250 Mi
 Prometheus ~40–60 MiB, node_exporter ~10 MiB; Prometheus grows ~15.5 MB/day.
 Measured in the demo (2026-11-26): InfluxDB ~240–280 MiB with a year of invented
 data (28 MB on disk); Grafana ~500 MiB with its database in RAM. The Garmin
-module on the real panel: **not measured**.
+module on the real panel: **not measured**. Training agent (2026-12-01): the
+model takes about 3 GB of process memory plus its file in the page cache while
+it runs (it is stopped after each job), 34–39 W of CPU package power while
+computing and nothing when idle ([ROADMAP_LOCAL_LLM.md](ROADMAP_LOCAL_LLM.md)).
