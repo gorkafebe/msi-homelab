@@ -12,6 +12,20 @@ set -eu
 here="$(cd "$(dirname "$0")/.." && pwd)"
 models="$1"; results="$2"; threads="$3"; shift 3
 LLAMA_IMAGE=ghcr.io/ggml-org/llama.cpp:server-b12464@sha256:5b43086e3ba7ea5794d72904654f6cd41224a9b1c6ac0398f4940ee380d30f23
+LLAMA_VULKAN_IMAGE=ghcr.io/ggml-org/llama.cpp:server-vulkan-b12464@sha256:5c73025f2072135ad37e306db9a57c685d8a349cfa5cb82b5c0f385b97567c94
+
+# GPU mode: COACH_EVAL_GPU=<render node of the GPU>, e.g. /dev/dri/renderD129.
+# The Vulkan image, every layer on the GPU, the node's group, Mesa's shader
+# cache kept in the cache volume; after each question, the seconds until the
+# GPU is back in D3cold — and the run stops if it is not back within 2 minutes.
+gpu="${COACH_EVAL_GPU:-}"
+gpu_args=""
+gpu_sys=""
+if [ -n "$gpu" ]; then
+    LLAMA_IMAGE="$LLAMA_VULKAN_IMAGE"
+    gpu_args="--device $gpu --group-add $(stat -c %g "$gpu") -e MESA_SHADER_CACHE_DIR=/c/mesa-cache"
+    gpu_sys="/sys/class/drm/$(basename "$gpu")/device"
+fi
 INFLUX_IMAGE=influxdb:1.11.8@sha256:300a2bb2fd9d66c476c4bd7ca3ce6135d485151cce19b605ef7ab2a000fa1845
 PYTHON_IMAGE=python:3.14.2-alpine3.23@sha256:31da4cb527055e4e3d7e9e006dffe9329f84ebea79eaca0a1f1c27ce61e40ca5
 PROM=http://127.0.0.1:9090
@@ -70,17 +84,18 @@ fi
 start_llama() {
     # A socket file left by the previous server would make the bind fail.
     docker run --rm --network none --user 1000:1000 -v "$lsock:/l" --entrypoint rm "$PYTHON_IMAGE" -f /l/llama.sock
-    docker run -d --name "$llama" --network none --read-only --user 1000:1000 \
+    # shellcheck disable=SC2086  # gpu_args: several words on purpose
+    docker run -d --name "$llama" --network none --read-only --user 1000:1000 $gpu_args \
         -v "$models:/models:ro" -v "$lsock:/l" -v "$cvol:/c" --entrypoint /app/llama "$LLAMA_IMAGE" \
         serve -m "/models/$1" --host /l/llama.sock -t "$threads" -c 16384 --no-webui \
-        --reasoning off --slot-save-path /c --cache-ram 256 >/dev/null
+        --reasoning off --slot-save-path /c --cache-ram 256 ${gpu:+-ngl 99} >/dev/null
     until docker exec "$llama" curl -sf --unix-socket /l/llama.sock http://x/health >/dev/null 2>&1; do
         docker inspect -f '{{.State.Running}}' "$llama" | grep -q true || { docker logs "$llama" | tail -5; exit 1; }
         sleep 0.3; done
 }
 
 for model in "$@"; do
-    tag="$(basename "$model" .gguf)-t$threads"
+    tag="$(basename "$model" .gguf)-t$threads${gpu:+-gpu}"
     mkdir -p "$results/$tag"
     export COACH_EVAL_MODEL="$model"
     # Save the processed system prompt + tool definitions once per model.
@@ -110,7 +125,15 @@ for model in "$@"; do
         wait $tp || true
         flock -u 9
         tmax="$(sort -n "$results/$tag/$q.temps" | tail -1)"
-        echo "    load_s=$load_s max_temp=$tmax" >> "$results/$tag/summary.txt"
+        d3=""
+        if [ -n "$gpu_sys" ]; then
+            i=0; while [ "$(cat "$gpu_sys/power/runtime_status")" != suspended ] && [ $i -lt 240 ]; do sleep 0.5; i=$((i+1)); done
+            if [ "$(cat "$gpu_sys/power/runtime_status")" != suspended ]; then
+                echo "GPU NOT BACK IN D3cold after 2 min: stopping" | tee -a "$results/$tag/summary.txt"; exit 1
+            fi
+            d3=" gpu_to_d3cold_s=$((i / 2))"
+        fi
+        echo "    $q load_s=$load_s max_temp=$tmax$d3" >> "$results/$tag/summary.txt"
     done
 done
 echo "EVAL DONE"
