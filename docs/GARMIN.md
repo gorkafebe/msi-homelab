@@ -16,8 +16,10 @@ same Grafana as the server's health, stored only on your machine.
 one-attempt login (a wrong password was refused once, without lock-out; the
 next attempt saved the tokens), the fetcher using those tokens, a bulk load of
 four weeks, the nightly backup and the restore test of the InfluxDB data.
-**Not verified yet:** the token refresh when the access token expires (see
-[Token compatibility](#token-compatibility)).
+**Verified 2026-12-02:** the token refresh (see
+[Token compatibility](#token-compatibility)), and the wrapper's network
+rules deployed (decision 0041). Not seen yet: a real network failure going
+through the short retries.
 
 ## What runs
 
@@ -172,8 +174,9 @@ login that returned 429 from April); the fetcher keeps garmin-grafana's
 (`<dir>/garmin_tokens.json`), with the same three keys (`di_token`,
 `di_refresh_token`, `di_client_id`), and refresh at the same endpoint with the
 same client IDs. **Verified 2026-11-30:** 0.3.7 uses the tokens saved by
-0.3.20 for every API call. **Not verified yet:** whether Garmin accepts a 0.3.7
-refresh of a 0.3.20 token when the access token expires. If it fails, the
+0.3.20 for every API call. **Verified 2026-12-02:** the fetcher (0.3.7)
+rewrote the token file saved by 0.3.20 on 2026-11-30, and logins with the
+stored tokens kept succeeding afterwards. If a refresh ever fails, the
 fetcher holds and the logs say so.
 
 ## Delete the tokens

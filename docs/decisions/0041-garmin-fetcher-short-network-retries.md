@@ -1,6 +1,7 @@
 # 0041 — The Garmin fetcher retries network failures, briefly; everything else still holds
 
-**Status:** in force (2026-12-02). Amends the "never start again" rule of
+**Status:** in force; deployed on the server 2026-12-02 (offline tests pass;
+a real network failure going through the retries is not seen yet). Amends the "never start again" rule of
 [decision 0028](0028-garmin-login-tokens-only.md) for network failures only.
 
 **Context.** On 2026-12-01 the fetcher started 3 s after a reboot, before

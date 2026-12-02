@@ -72,8 +72,7 @@ medical advice — neither the dashboards nor the training agent, whose answers
 and plans come from a small local model and a set of rules
 ([ROADMAP_LOCAL_LLM.md](docs/ROADMAP_LOCAL_LLM.md)).
 
-**Not verified:** the Garmin token renewal (login and real data are); the
-training agent's analysis of a real activity and its Sunday plan timer
+**Not verified:** the training agent's analysis of a real activity and its Sunday plan timer
 (questions on real data, a plan made by hand and the 15-minute timer are). No off-site backups yet. Alerts go
 to a phone through ntfy ([runbook 18](docs/runbook/18-alerts.md)).
 
