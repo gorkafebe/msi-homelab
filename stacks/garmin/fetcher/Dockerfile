@@ -39,5 +39,6 @@ RUN groupadd --gid 1000 appuser \
 COPY --chown=appuser:appuser --from=build /app/.venv /app/.venv
 COPY --chown=appuser:appuser --from=build /upstream/src /app/
 COPY --chmod=755 wrapper.sh /usr/local/bin/garmin-fetch-wrapper
+COPY --chmod=644 runner.py /usr/local/bin/garmin-fetch-runner
 USER appuser
 ENTRYPOINT ["/bin/sh", "/usr/local/bin/garmin-fetch-wrapper"]

@@ -18,11 +18,11 @@
 #
 # Cases (all must end in HOLD, with the process idle and no loop):
 #   1. no token file;
-#   2. a structurally valid but FAKE token file (the upstream code tries the
-#      session, cannot resolve Garmin's name, falls back to asking for an
-#      e-mail, gets end-of-file and exits; the wrapper writes the hold marker);
-#   3. restart of the container from case 2 (simulated reboot): holds at once
-#      because of the marker, without starting the fetcher again;
+#   2. a structurally valid but FAKE token file, and no network: Garmin's name
+#      never resolves, so the wrapper waits (6 s here, 180 s for real) and
+#      holds for "network" WITHOUT starting the fetcher and without a marker;
+#   3. restart of the container from case 2 (simulated reboot): waits and
+#      holds for "network" again, still without starting the fetcher;
 #   4. restart of the container from case 1: holds again;
 #   5. a token folder and file owned by another user (1001, modes 700/600):
 #      what happened on GitHub's runners before the helper existed;
@@ -30,6 +30,14 @@
 #   7. a readable folder with a token file the fetcher's user cannot read;
 #   8. `docker stop` while the fetcher runs (a stand-in that only sleeps):
 #      the container must stop within seconds, exit 0, write no marker.
+# Cases 9-13 replace the fetcher with stand-ins and make the name check use
+# "localhost" (resolves without a network), with retries of 1 s:
+#   9. exits on a network error every time: 3 runs, then a "network" hold,
+#      no marker;
+#  10. exits on a refused session (401): 1 run, marker, hold;
+#  11. exits on a rate limit (429): 1 run, marker, hold (no retry);
+#  12. a network error once, then runs: recovers, no hold;
+#  13. `docker stop` during the wait for name resolution: stops in seconds.
 #
 # ok() and ko() always succeed, so "test && ok || ko" is a safe if/else here.
 # shellcheck disable=SC2015
@@ -45,17 +53,22 @@ work=$(mktemp -d)
 # "tr | head" pipe whose writer gets SIGPIPE (ignored on some CI runners).
 pw=$(od -An -N18 -tx1 /dev/urandom | tr -d ' \n')
 fails=0
-# Stand-in for the upstream fetcher in case 8: it only sleeps.
-stub=$(mktemp)
-printf 'import time\ntime.sleep(3600)\n' >"$stub"
-chmod 644 "$stub"
+# Stand-ins for the upstream fetcher (cases 8-12).
+stubs=$(mktemp -d)
+printf 'import time\ntime.sleep(3600)\n' >"$stubs/sleep.py"
+printf 'import sys\nprint("requests.exceptions.ConnectionError: NameResolutionError: Failed to resolve \x27connectapi.garmin.com\x27 (Temporary failure in name resolution)")\nsys.exit(1)\n' >"$stubs/neterror.py"
+printf 'import sys\nprint("garminconnect.exceptions.GarminConnectAuthenticationError: 401 Client Error: Unauthorized")\nsys.exit(1)\n' >"$stubs/auth.py"
+printf 'import sys\nprint("urllib3.exceptions.MaxRetryError: Max retries exceeded (Caused by ResponseError(\x27too many 429 error responses\x27))")\nsys.exit(1)\n' >"$stubs/ratelimit.py"
+printf 'import os, sys, time\nflag = "/tmp/stub-ran"\nif not os.path.exists(flag):\n    open(flag, "w").close()\n    print("NameResolutionError: Failed to resolve \x27connectapi.garmin.com\x27")\n    sys.exit(1)\ntime.sleep(3600)\n' >"$stubs/recover.py"
+chmod 755 "$stubs"; chmod 644 "$stubs"/*.py
 
 # Run a command as root in a network-less helper with $work mounted at /w.
 helper() { docker run --rm -i --network none -v "$work:/w" "$HELPER_IMAGE" sh -c "$1"; }
 
 cleanup() {
-  docker rm -f "$P-influx" "$P-notokens" "$P-faketokens" "$P-unreadable" "$P-invalid" "$P-unreadfile" "$P-stop" >/dev/null 2>&1 || true
-  rm -f "$stub"
+  docker rm -f "$P-influx" "$P-notokens" "$P-faketokens" "$P-unreadable" "$P-invalid" "$P-unreadfile" "$P-stop" \
+    "$P-neterror" "$P-auth" "$P-ratelimit" "$P-recover" "$P-stopwait" >/dev/null 2>&1 || true
+  rm -rf "$stubs"
   # Files belong to uid 1000/1001: remove them from inside the helper first.
   helper 'rm -rf /w/*' >/dev/null 2>&1 || true
   rm -rf "$work"
@@ -91,10 +104,11 @@ i=0; until docker exec "$P-influx" curl -sf -o /dev/null http://127.0.0.1:18086/
 echo "network mode of InfluxDB: $(docker inspect -f '{{.HostConfig.NetworkMode}}' "$P-influx")"
 
 run_fetcher() {
-  # $1 = container name, $2 = token folder under $work
-  docker run -d --name "$1" --network "container:$P-influx" \
+  # $1 = container name, $2 = token folder under $work, then extra docker options
+  name=$1; folder=$2; shift 2
+  docker run -d --name "$name" --network "container:$P-influx" "$@" \
     --user 1000:1000 --cap-drop ALL --read-only --security-opt no-new-privileges:true --tmpfs /tmp:size=16m \
-    -v "$work/$2:/home/appuser/.garminconnect" \
+    -v "$work/$folder:/home/appuser/.garminconnect" -e NET_WAIT_SECONDS=6 \
     -e INFLUXDB_HOST=127.0.0.1 -e INFLUXDB_PORT=18086 -e INFLUXDB_USERNAME=garmin_writer \
     -e INFLUXDB_PASSWORD="$pw" -e INFLUXDB_DATABASE=GarminStats \
     -e TOKEN_DIR=/home/appuser/.garminconnect -e USER_TIMEZONE=UTC \
@@ -111,7 +125,7 @@ printf '%s\n' "$fake_json" | make_tokens unreadable 1001 600
 printf '%s\n' '{"di_token": "", "note": "not a token file"}' | make_tokens invalid 1000 600
 printf '%s\n' "$fake_json" | make_tokens unreadfile 1000 600
 helper 'chown 1001:1001 /w/unreadfile/garmin_tokens.json'
-printf '%s\n' "$fake_json" | make_tokens stop 1000 600
+for f in stop neterror auth ratelimit recover stopwait; do printf '%s\n' "$fake_json" | make_tokens $f 1000 600; done
 
 echo "== cases 1, 2, 5, 6, 7 start together"
 run_fetcher "$P-notokens" none
@@ -130,16 +144,11 @@ hold_reason "$P-notokens" | grep -q '^no token file' && ok "1 reason: no token f
 python_running "$P-notokens" && ko "1 fetcher process running" || ok "1 fetcher never started"
 [ "$(count_log "$P-notokens" 'starting the fetcher')" -eq 0 ] && ok "1 no start in log" || ko "1 started"
 
-echo "== case 2: fake (structurally valid) token file"
+echo "== case 2: fake (structurally valid) token file, no network"
 holding "$P-faketokens" && ok "2 holds" || ko "2 not holding"
-marker=$(helper 'cat /w/fake/fetcher.hold 2>/dev/null' || true)
-[ -n "$marker" ] && ok "2 hold marker written: $marker" || ko "2 no marker"
-python_running "$P-faketokens" && ko "2 fetcher still running" || ok "2 fetcher process gone"
-starts=$(count_log "$P-faketokens" 'starting the fetcher')
-[ "$starts" -eq 1 ] && ok "2 fetcher started exactly once" || ko "2 fetcher started $starts times"
-echo "   evidence that no request left the namespace (name resolution failed):"
-docker logs "$P-faketokens" 2>&1 | grep -i -E 'resolve|Name or service|DNS|Temporary failure|getaddrinfo|ConnectionError|EOF' \
-  | sed 's/^/     /' | head -6
+hold_reason "$P-faketokens" | grep -q '^network:' && ok "2 reason: $(hold_reason "$P-faketokens")" || ko "2 reason: $(hold_reason "$P-faketokens")"
+[ -z "$(helper 'cat /w/fake/fetcher.hold 2>/dev/null' || true)" ] && ok "2 no hold marker (a restart tries again)" || ko "2 marker written"
+[ "$(count_log "$P-faketokens" 'starting the fetcher')" -eq 0 ] && ok "2 fetcher never started (no request at all)" || ko "2 fetcher started"
 
 echo "== case 5: token folder and file owned by uid 1001 (the CI situation)"
 holding "$P-unreadable" && ok "5 holds" || ko "5 not holding"
@@ -160,17 +169,24 @@ echo "== cases 3 and 4: restarts (simulated reboot)"
 docker restart "$P-faketokens" "$P-notokens" >/dev/null
 sleep "$WAIT"
 holding "$P-faketokens" && ok "3 holds after restart" || ko "3 not holding"
+hold_reason "$P-faketokens" | grep -q '^network:' && ok "3 reason: network again" || ko "3 reason: $(hold_reason "$P-faketokens")"
 starts=$(count_log "$P-faketokens" 'starting the fetcher')
-[ "$starts" -eq 1 ] && ok "3 no new start after restart (total starts: $starts)" || ko "3 started again ($starts)"
+[ "$starts" -eq 0 ] && ok "3 fetcher still never started" || ko "3 started ($starts)"
 [ "$(docker inspect -f '{{.RestartCount}}' "$P-faketokens")" -eq 0 ] && ok "3 Docker restart count 0" || ko "3 restart count"
 holding "$P-notokens" && ok "4 holds after restart" || ko "4 not holding"
 [ "$(count_log "$P-notokens" 'starting the fetcher')" -eq 0 ] && ok "4 never started" || ko "4 started"
 
 echo "== case 8: docker stop while the fetcher runs"
-docker run -d --name "$P-stop" --network none \
-  --user 1000:1000 --cap-drop ALL --read-only --security-opt no-new-privileges:true --tmpfs /tmp:size=16m \
-  -v "$work/stop:/home/appuser/.garminconnect" -v "$stub:/app/garmin_grafana/garmin_fetch.py:ro" \
-  -e TOKEN_DIR=/home/appuser/.garminconnect "$IMAGE" >/dev/null
+stub_run() {
+  # $1 = case name (container and token folder), $2 = stand-in, then extra docker options
+  name=$1; s=$2; shift 2
+  docker run -d --name "$P-$name" --network none "$@" \
+    --user 1000:1000 --cap-drop ALL --read-only --security-opt no-new-privileges:true --tmpfs /tmp:size=16m \
+    -v "$work/$name:/home/appuser/.garminconnect" -v "$stubs/$s.py:/app/garmin_grafana/garmin_fetch.py:ro" \
+    -e TOKEN_DIR=/home/appuser/.garminconnect -e GARMIN_CHECK_HOST=localhost -e NET_RETRY_DELAYS="1 1" \
+    "$IMAGE" >/dev/null
+}
+stub_run stop sleep
 sleep 3
 python_running "$P-stop" && ok "8 fetcher running" || ko "8 fetcher not running"
 t0=$(date +%s); docker stop "$P-stop" >/dev/null; t1=$(date +%s)
@@ -179,8 +195,46 @@ t0=$(date +%s); docker stop "$P-stop" >/dev/null; t1=$(date +%s)
 [ -z "$(helper 'cat /w/stop/fetcher.hold 2>/dev/null' || true)" ] && ok "8 no hold marker" || ko "8 hold marker written"
 [ "$(count_log "$P-stop" 'stopped by a signal')" -eq 1 ] && ok "8 logged the stop" || ko "8 no stop line in the log"
 
+echo "== cases 9-13 start together (stand-ins; name check on localhost; retries after 1 s)"
+stub_run neterror neterror
+stub_run auth auth
+stub_run ratelimit ratelimit
+stub_run recover recover
+docker run -d --name "$P-stopwait" --network none --user 1000:1000 --cap-drop ALL --read-only \
+  --security-opt no-new-privileges:true --tmpfs /tmp:size=16m -v "$work/stopwait:/home/appuser/.garminconnect" \
+  -e TOKEN_DIR=/home/appuser/.garminconnect -e NET_WAIT_SECONDS=180 "$IMAGE" >/dev/null
+sleep 12
+
+echo "== case 9: network error every time"
+holding "$P-neterror" && ok "9 holds" || ko "9 not holding"
+hold_reason "$P-neterror" | grep -q '^network: the fetcher kept failing' && ok "9 reason: network" || ko "9 reason: $(hold_reason "$P-neterror")"
+starts=$(count_log "$P-neterror" 'starting the fetcher')
+[ "$starts" -eq 3 ] && ok "9 three runs (first + 2 retries)" || ko "9 runs: $starts"
+[ -z "$(helper 'cat /w/neterror/fetcher.hold 2>/dev/null' || true)" ] && ok "9 no hold marker" || ko "9 marker written"
+
+echo "== case 10: refused session (401)"
+holding "$P-auth" && ok "10 holds" || ko "10 not holding"
+[ "$(count_log "$P-auth" 'starting the fetcher')" -eq 1 ] && ok "10 one run, no retry" || ko "10 runs: $(count_log "$P-auth" 'starting the fetcher')"
+[ -n "$(helper 'cat /w/auth/fetcher.hold 2>/dev/null' || true)" ] && ok "10 hold marker written" || ko "10 no marker"
+
+echo "== case 11: rate limit (429)"
+holding "$P-ratelimit" && ok "11 holds" || ko "11 not holding"
+[ "$(count_log "$P-ratelimit" 'starting the fetcher')" -eq 1 ] && ok "11 one run, no retry" || ko "11 runs: $(count_log "$P-ratelimit" 'starting the fetcher')"
+[ -n "$(helper 'cat /w/ratelimit/fetcher.hold 2>/dev/null' || true)" ] && ok "11 hold marker written" || ko "11 no marker"
+
+echo "== case 12: a network error once, then running"
+holding "$P-recover" && ko "12 holding" || ok "12 not holding"
+python_running "$P-recover" && ok "12 fetcher running after one retry" || ko "12 fetcher not running"
+[ "$(count_log "$P-recover" 'starting the fetcher')" -eq 2 ] && ok "12 two runs" || ko "12 runs: $(count_log "$P-recover" 'starting the fetcher')"
+
+echo "== case 13: docker stop while waiting for name resolution"
+t0=$(date +%s); docker stop "$P-stopwait" >/dev/null; t1=$(date +%s)
+[ $((t1 - t0)) -lt 8 ] && ok "13 stopped in $((t1 - t0)) s" || ko "13 stop took $((t1 - t0)) s"
+[ "$(docker inspect -f '{{.State.ExitCode}}' "$P-stopwait")" -eq 0 ] && ok "13 exit code 0" || ko "13 exit code $(docker inspect -f '{{.State.ExitCode}}' "$P-stopwait")"
+[ "$(count_log "$P-stopwait" 'starting the fetcher')" -eq 0 ] && ok "13 fetcher never started" || ko "13 started"
+
 echo "== wrapper logs"
-for c in notokens faketokens unreadable invalid unreadfile; do
+for c in notokens faketokens unreadable invalid unreadfile neterror auth ratelimit; do
   docker logs "$P-$c" 2>&1 | grep 'garmin-fetch-wrapper: HOLD' | sed "s/^/   [$c] /"
 done
 

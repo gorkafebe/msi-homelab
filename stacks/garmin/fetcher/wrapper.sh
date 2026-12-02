@@ -6,9 +6,17 @@
 # Rules (docs/GARMIN.md, "Why the fetcher never retries a login"):
 #   1. No usable token file  -> HOLD (no network traffic at all).
 #   2. A hold marker exists  -> HOLD (a previous run failed; a human decides).
-#   3. Otherwise run the fetcher with stdin closed and no credentials in the
-#      environment. If it ever exits, write the hold marker and HOLD; if the
-#      container is being stopped, stop the fetcher and exit cleanly instead.
+#   3. Wait up to NET_WAIT_SECONDS (180) for Garmin's API name to resolve; if
+#      it does not, HOLD for "network" WITHOUT a marker (a restart tries again).
+#   4. Run the fetcher with stdin closed and no credentials in the
+#      environment. If the container is being stopped, stop it and exit
+#      cleanly. If it exits on a NETWORK error (name resolution, unreachable,
+#      refused, timeout — never a 401/403/429), try again after each of
+#      NET_RETRY_DELAYS (30 60 120 s: a short window, the server's network is
+#      normally stable), then HOLD for "network" without a marker. Any other
+#      exit: write the marker and HOLD. A fetcher that had run for
+#      NET_RETRY_RESET_SECONDS (600) gets the full set of retries again.
+#   No retry can send a password: the container has none; only the tokens.
 #
 # HOLD = log one line, then sleep forever. The container keeps running, so
 # Docker's restart policy never starts a new attempt; the health check reports
@@ -76,22 +84,82 @@ sys.exit(0 if ok else 1)
   hold "token file $TOKEN_FILE has invalid content (not JSON with di_token, di_refresh_token and di_client_id; do the first login again: docs/GARMIN.md)"
 fi
 
-log "token file present; starting the fetcher (stdin closed, no credentials in the environment)"
+CHECK_HOST=${GARMIN_CHECK_HOST:-connectapi.garmin.com}
+NET_WAIT=${NET_WAIT_SECONDS:-180}
+RETRY_DELAYS=${NET_RETRY_DELAYS:-30 60 120}
+RESET_AFTER=${NET_RETRY_RESET_SECONDS:-600}
+TAIL=/tmp/fetcher.tail
+RUNNER=${FETCHER_RUNNER:-/usr/local/bin/garmin-fetch-runner}
+
+resolves() { python -I -c 'import socket, sys; socket.getaddrinfo(sys.argv[1], 443)' "$CHECK_HOST" >/dev/null 2>&1; }
+
+# wait_for_dns <seconds>: true as soon as the name resolves, false after <seconds>.
+wait_for_dns() {
+  waited=0
+  until resolves; do
+    [ "$stopping" -eq 0 ] || return 1
+    [ "$waited" -ge "$1" ] && return 1
+    sleep 5; waited=$((waited + 5))
+  done
+  [ "$waited" -eq 0 ] || log "name resolution works after ${waited} s"
+  return 0
+}
+
+# The fetcher's last lines show a network failure, and not a refusal or a
+# rate limit (retrying those would make them worse).
+network_failure() {
+  [ -f "$TAIL" ] || return 1
+  grep -qiE '\b(401|403|429)\b|Too Many Requests|Unauthorized|Forbidden' "$TAIL" && return 1
+  grep -qiE 'NameResolutionError|Temporary failure in name resolution|Failed to resolve|Name or service not known|Network is unreachable|No route to host|Connection refused|Connection reset|NewConnectionError|ConnectTimeout|Read timed out' "$TAIL"
+}
+
 # In the background, so this shell (PID 1) can act on `docker stop` or a
 # shutdown: pass the signal on and leave WITHOUT a hold marker — being stopped
 # is not a failure. In the foreground the signal waited for the fetcher, and
 # Docker killed both after 10 s.
 stopping=0
-python garmin_grafana/garmin_fetch.py </dev/null &
-child=$!
-trap 'stopping=1; kill -TERM "$child" 2>/dev/null' TERM INT
-wait "$child"
-rc=$?
-if [ "$stopping" -eq 1 ]; then
-  wait "$child" 2>/dev/null
+child=
+trap 'stopping=1; [ -z "$child" ] || kill -TERM "$child" 2>/dev/null' TERM INT
+stopped() {
+  [ -z "$child" ] || wait "$child" 2>/dev/null
   log "stopped by a signal (docker stop or shutdown); no hold marker written"
   exit 0
+}
+
+if ! wait_for_dns "$NET_WAIT"; then
+  [ "$stopping" -eq 0 ] || stopped
+  hold "network: $CHECK_HOST does not resolve after ${NET_WAIT} s; no hold marker (a restart tries again)"
 fi
+
+# shellcheck disable=SC2086  # the delays are a list of words on purpose
+set -- $RETRY_DELAYS
+while :; do
+  log "token file present; starting the fetcher (stdin closed, no credentials in the environment)"
+  started=$(date +%s)
+  rm -f "$TAIL"
+  python -I "$RUNNER" "$TAIL" python garmin_grafana/garmin_fetch.py </dev/null &
+  child=$!
+  wait "$child"
+  rc=$?
+  [ "$stopping" -eq 0 ] || stopped
+  child=
+  ran=$(( $(date +%s) - started ))
+  network_failure || break
+  if [ "$ran" -ge "$RESET_AFTER" ]; then
+    # shellcheck disable=SC2086
+    set -- $RETRY_DELAYS            # it had been working: a fresh set of retries
+  fi
+  if [ $# -eq 0 ]; then
+    hold "network: the fetcher kept failing on network errors (last exit code $rc); no hold marker (a restart tries again)"
+  fi
+  log "fetcher exited with code $rc after ${ran} s on a network error; trying again in $1 s ($(( $# - 1 )) more after that)"
+  sleep "$1" &
+  child=$!
+  wait "$child"
+  [ "$stopping" -eq 0 ] || stopped
+  child=
+  shift
+done
 trap - TERM INT
 
 # Any exit means something the fetcher could not handle by itself (expired or
