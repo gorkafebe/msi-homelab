@@ -19,7 +19,7 @@
 # Every check fails open: no AC or battery reading means a normal boot.
 set -eu
 
-WAKE_MIN=${WAKE_MIN:-30}
+WAKE_MIN=${WAKE_MIN:-5}
 ARM_PCT=${ARM_PCT:-15}
 PS=/sys/class/power_supply
 ALARM=/sys/class/rtc/rtc0/wakealarm

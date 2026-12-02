@@ -21,7 +21,7 @@ Type=oneshot
 RemainAfterExit=yes
 # Minutes between wake-ups while the cut lasts; charge at or below which it
 # arms (UPower powers off at 10 %).
-Environment=WAKE_MIN=30 ARM_PCT=15
+Environment=WAKE_MIN=5 ARM_PCT=15
 ExecStart=<repo>/scripts/power-wake.sh guard
 ExecStop=<repo>/scripts/power-wake.sh arm
 

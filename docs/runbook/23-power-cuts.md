@@ -31,9 +31,9 @@ power-off at 10 %, **about 2 hours idle, 1 hour under load**.
    every container; then `homelab-power-wake` sets the RTC alarm to 30
    minutes.
 4. Five minutes without heartbeat: the outside service alerts **down**.
-5. Power back: it boots by itself **within 30 minutes** and the heartbeat
+5. Power back: it boots by itself **within 5 minutes** and the heartbeat
    resumes: **up**. (The firmware cannot boot on AC, so while the cut lasts
-   the clock wakes it every 30 minutes and it powers off again within
+   the clock wakes it every 5 minutes and it powers off again within
    seconds if there is still no mains.) Only if the battery ran flat
    meanwhile: **press the power button**.
 
@@ -117,8 +117,8 @@ sudo systemctl stop homelab-power-wake.service && echo 0 | sudo tee /sys/class/r
   (`sudo systemctl stop homelab-health.timer`): a "down" alert arrives; start it
   again (`sudo systemctl start homelab-health.timer`): "up".
 - **The whole chain** (once; done 2026-12-02 with 54/53/52 at 55 %): set the
-  thresholds just below the present charge, restart UPower, and shorten the
-  wake to 5 minutes with `sudo systemctl edit homelab-power-wake.service`
+  thresholds just below the present charge, restart UPower, and raise the
+  arming charge with `sudo systemctl edit homelab-power-wake.service`
   (`[Service]` and `Environment=WAKE_MIN=5 ARM_PCT=53`, the critical value).
   Unplug the charger. Expected: "Running on battery" after 2 minutes; the
   server powers off at the action value; "down" 5 minutes later; plug the

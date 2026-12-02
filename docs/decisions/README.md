@@ -53,4 +53,4 @@ Statuses: **in force**, **executed** (a one-off action that was done),
 | [0040](0040-gpu-nvk-rejected-on-kernel-6-8.md) | The GPU through the open driver (NVK): fast, but rejected on kernel 6.8 | in force |
 | [0041](0041-garmin-fetcher-short-network-retries.md) | The Garmin fetcher retries network failures, briefly; everything else still holds | in force |
 | [0042](0042-power-cuts-clean-poweroff-and-heartbeat.md) | Power cuts: a clean power-off at 10 % and a heartbeat to an outside service | in force, verified; recovery superseded by [0043](0043-wake-after-power-cut-rtc-alarm.md) |
-| [0043](0043-wake-after-power-cut-rtc-alarm.md) | Wake by itself after a power cut: an RTC alarm every 30 minutes while on low battery | in force, verified (unplug test) |
+| [0043](0043-wake-after-power-cut-rtc-alarm.md) | Wake by itself after a power cut: an RTC alarm every 5 minutes while on low battery | in force, verified (unplug test) |
