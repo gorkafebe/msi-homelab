@@ -128,15 +128,29 @@ before the fetcher runs:
 
 1. token folder not accessible, token file missing, unreadable (permissions: it must belong to uid 1000, mode 600) or with invalid content → **hold** with a message saying which (no network traffic at all);
 2. a hold marker from a previous stop → **hold**;
-3. otherwise run the fetcher with stdin closed and no credentials in the
-   environment; if it ever exits — expired session, refused tokens, any error —
-   write the marker and **hold**. A `docker stop` or a shutdown is passed on
-   to the fetcher and ends the container cleanly, without a marker.
+3. wait up to 3 minutes for Garmin's API name to resolve (right after a boot
+   the network may not be ready yet); if it never does → **hold** for
+   "network", **without** a marker;
+4. run the fetcher with stdin closed and no credentials in the environment.
+   If it exits on a **network** error (name resolution, unreachable, refused,
+   timeout), try again after 30 s, 60 s and 120 s, then **hold** for
+   "network", without a marker. If it exits for **any other reason** —
+   expired session, refused tokens (401/403), rate limit (429), any error —
+   write the marker and **hold**. A fetcher that had run for 10 minutes gets
+   the three retries again. A `docker stop` or a shutdown is passed on to the
+   fetcher and ends the container cleanly, without a marker.
+
+A retry can never send a password: the container has none, only the tokens.
+The retries are deliberately short: the server's network is normally stable,
+so a failure that lasts minutes is a real problem worth an alert. A
+"network" hold has no marker, so restarting the container (or the server)
+once the network works is enough.
 
 "Hold" means: log one line and sleep. The container stays up, so Docker never
-restarts it, and a reboot comes back to rule 1 or 2. Tested offline, without
-any network, with no tokens, fake tokens and restarts
-(`stacks/garmin/tests/test-fetcher-wrapper.sh`).
+restarts it, and a reboot comes back to rule 1, 2 or 3. Tested offline,
+without any network, with no tokens, fake tokens, restarts and stand-ins for
+the fetcher that fail on the network, on a 401, on a 429, or once and then
+run (`stacks/garmin/tests/test-fetcher-wrapper.sh`).
 
 **Release a hold** after fixing the cause (often: a new first login):
 

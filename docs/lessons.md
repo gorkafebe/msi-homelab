@@ -86,6 +86,13 @@ compose file can add more ([decision 0026](decisions/0026-single-grafana-two-fol
 bit, so nobody could enter it ("Permission denied" listing `/app`). **Fix:**
 create the folder first with its own mode (`install -d -m 755 /app`).
 
+### The Garmin fetcher held after a reboot, with no login attempt
+*Source: 2026-12-01.* Docker started the fetcher 3 s after boot, before names resolved; the
+library took the unreachable server for an expired session, asked for a password (no
+terminal) and exited; the wrapper held for good, and nothing was fetched for a day. **Fix:**
+wait for name resolution before the first run and retry network errors for a few minutes,
+holding with a marker only for everything else ([decision 0041](decisions/0041-garmin-fetcher-short-network-retries.md)).
+
 ### The GPU stayed awake after a failed job on the open driver
 *Source: roadmap phase 4, 2026-12-01.* llama.cpp on Mesa NVK with nouveau's GSP firmware
 (kernel 6.8): fast in short benchmarks, but a job timeout (a model too big for the 6 GB) or a
