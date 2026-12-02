@@ -24,7 +24,8 @@ silent.
   same ntfy topic when pings stop for 5 minutes, and again when they resume.
 - After a cut longer than the battery the server stays off unless the
   firmware powers on with mains; the recovery is then the power button,
-  prompted by the "down" alert.
+  prompted by the "down" alert. *Replaced by [decision 0043](0043-wake-after-power-cut-rtc-alarm.md):
+  an RTC alarm wakes it by itself.*
 
 **Alternatives.** Hibernation (needs a swap as large as RAM and a resume
 setup, fragile with Secure Boot); an external UPS with NUT (hardware to buy;

@@ -22,6 +22,7 @@ values**: replace every `<...>` on the machine, never in this repository.
 | [systemd/homelab-health.timer](systemd/homelab-health.timer) | `/etc/systemd/system/homelab-health.timer` | `644` | [18](../docs/runbook/18-alerts.md) |
 | [systemd/homelab-coach-analyze.service](systemd/homelab-coach-analyze.service), [.timer](systemd/homelab-coach-analyze.timer) | `/etc/systemd/system/` | `644` | [20](../docs/runbook/20-activity-analysis.md) |
 | [systemd/homelab-coach-plan.service](systemd/homelab-coach-plan.service), [.timer](systemd/homelab-coach-plan.timer) | `/etc/systemd/system/` | `644` | [21](../docs/runbook/21-weekly-plan.md) |
+| [systemd/homelab-power-wake.service](systemd/homelab-power-wake.service) | `/etc/systemd/system/homelab-power-wake.service` | `644` | [23](../docs/runbook/23-power-cuts.md) |
 | [upower/critical-power.txt](upower/critical-power.txt) | four values in `/etc/UPower/UPower.conf` | `644` | [23](../docs/runbook/23-power-cuts.md) |
 
 Copy them with an editor (`sudo nano <destination>`), not by pasting long

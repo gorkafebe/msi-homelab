@@ -1,0 +1,29 @@
+# /etc/systemd/system/homelab-power-wake.service
+#
+# Wakes the server by itself after a power cut (scripts/power-wake.sh,
+# decision 0043, runbook page 23): at shutdown on low battery it sets the RTC
+# alarm; at boot, still without mains, it powers off again before Docker
+# starts. Replace <repo> as in homelab-backup.service. Runs as root (it
+# writes the RTC alarm).
+#
+# Install:  sudo systemctl daemon-reload && sudo systemctl enable --now homelab-power-wake.service
+# Logs:     journalctl -u homelab-power-wake.service -b -1   (previous boot)
+# Undo:     sudo systemctl disable --now homelab-power-wake.service && sudo rm <this file>
+[Unit]
+Description=Wake by itself after a power cut (RTC alarm)
+# Started before Docker, so it is stopped after it: "arm" runs once every
+# container has stopped, "guard" before any starts.
+Before=docker.service
+After=local-fs.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+# Minutes between wake-ups while the cut lasts; charge at or below which it
+# arms (UPower powers off at 10 %).
+Environment=WAKE_MIN=30 ARM_PCT=15
+ExecStart=<repo>/scripts/power-wake.sh guard
+ExecStop=<repo>/scripts/power-wake.sh arm
+
+[Install]
+WantedBy=multi-user.target
