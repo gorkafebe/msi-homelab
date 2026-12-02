@@ -1,11 +1,10 @@
 # 23 — Power cuts: a clean power-off, and an alert from outside
 
-**Status:** the heartbeat is **verified** (2026-12-02): pings every minute, a
-"down" alert on the phone after the health timer was stopped for 6 minutes,
-"up" when it was started again. The clean power-off on low battery:
-planned (a real unplug test pending). The wake by itself when the power
-returns: the RTC wake from off is **verified** and the unit installed
-(2026-12-02); the unplug test is pending. Design:
+**Status:** **verified** end to end with the charger unplugged (2026-12-02):
+"Running on battery" on the phone, a clean power-off at the threshold (every
+container stopped by Docker, none killed after a timeout), heartbeat "down",
+and with the charger back the server booted by itself and the heartbeat sent
+"up". Design:
 [decision 0042](../decisions/0042-power-cuts-clean-poweroff-and-heartbeat.md),
 [decision 0043](../decisions/0043-wake-after-power-cut-rtc-alarm.md).
 
@@ -32,11 +31,10 @@ power-off at 10 %, **about 2 hours idle, 1 hour under load**.
    every container; then `homelab-power-wake` sets the RTC alarm to 30
    minutes.
 4. Five minutes without heartbeat: the outside service alerts **down**.
-5. Every 30 minutes while the cut lasts: the laptop wakes, sees it is still
-   on battery, sets the alarm again and powers off within seconds — before
-   Docker and the heartbeat start.
-6. Power back: at the next wake (30 minutes at most) it sees mains and boots
-   normally; the heartbeat resumes: **up**. Only if the battery ran flat
+5. Power back: it boots by itself **within 30 minutes** and the heartbeat
+   resumes: **up**. (The firmware cannot boot on AC, so while the cut lasts
+   the clock wakes it every 30 minutes and it powers off again within
+   seconds if there is still no mains.) Only if the battery ran flat
    meanwhile: **press the power button**.
 
 ## Steps
@@ -118,19 +116,24 @@ sudo systemctl stop homelab-power-wake.service && echo 0 | sudo tee /sys/class/r
 - **Heartbeat:** stop the health timer for 6 minutes
   (`sudo systemctl stop homelab-health.timer`): a "down" alert arrives; start it
   again (`sudo systemctl start homelab-health.timer`): "up".
-- **The whole chain** (once): set the thresholds just below the present charge
-  (for example 57/56/55 when it is at 58 %), restart UPower, unplug the
-  charger. For the wake, also set `ARM_PCT=56` with
-  `sudo systemctl edit homelab-power-wake.service` (`[Service]` and
-  `Environment=WAKE_MIN=5 ARM_PCT=56`). Expected: "Running on battery" after
-  2 minutes; at 55 % the server powers off; "down" 5 minutes later; 5 minutes
-  after the power-off it wakes and powers off again
-  (`journalctl -b -1 -u homelab-power-wake` after the next boot: "the cut goes
-  on"); plug the charger in: at the next wake it boots, "up". Then
-  read the shutdown in the previous boot's journal
-  (`journalctl -b -1 -u docker --no-pager | tail -20`: no container killed
-  after a timeout), set the final values (25/15/10) again and remove the
-  override (`sudo systemctl revert homelab-power-wake.service`).
+- **The whole chain** (once; done 2026-12-02 with 54/53/52 at 55 %): set the
+  thresholds just below the present charge, restart UPower, and shorten the
+  wake to 5 minutes with `sudo systemctl edit homelab-power-wake.service`
+  (`[Service]` and `Environment=WAKE_MIN=5 ARM_PCT=53`, the critical value).
+  Unplug the charger. Expected: "Running on battery" after 2 minutes; the
+  server powers off at the action value; "down" 5 minutes later; plug the
+  charger in: it boots by itself within 5 minutes, "up". Read the shutdown
+  in the previous boot's journal
+  (`journalctl -b -1 -u docker --no-pager | tail -20`: "Daemon shutdown
+  complete", no container killed after a timeout). Then put the final values
+  back:
+
+  ```sh
+  sudo sed -i -E 's/^PercentageLow=.*/PercentageLow=25/; s/^PercentageCritical=.*/PercentageCritical=15/; s/^PercentageAction=.*/PercentageAction=10/' /etc/UPower/UPower.conf
+  sudo systemctl restart upower
+  sudo systemctl revert homelab-power-wake.service
+  grep -E '^Percentage' /etc/UPower/UPower.conf; systemctl cat homelab-power-wake.service | grep Environment
+  ```
 
 ## Undo
 

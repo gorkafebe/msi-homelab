@@ -48,7 +48,7 @@ Dates refer to the original setup in November 2026 (Ubuntu Server 24.04.5 LTS).
 | 20 | [Automatic analysis after each activity, and homelab-log](20-activity-analysis.md) | done but not verified (installed 2026-12-01; no real activity yet) |
 | 21 | [The weekly plan: homelab-plan](21-weekly-plan.md) | done but not verified (installed 2026-12-01; the Sunday timer has not run yet) |
 | 22 | [The training agent's energy and cost](22-agent-energy.md) | planned on the server |
-| 23 | [Power cuts: a clean power-off, and an alert from outside](23-power-cuts.md) | heartbeat verified (2026-12-02); RTC wake verified, unit installed; unplug test pending |
+| 23 | [Power cuts: a clean power-off, and an alert from outside](23-power-cuts.md) | verified with the charger unplugged (2026-12-02) |
 
 Why each choice was made, with the alternatives: [docs/decisions/](../decisions/).
 What went wrong on the way: [docs/lessons.md](../lessons.md).

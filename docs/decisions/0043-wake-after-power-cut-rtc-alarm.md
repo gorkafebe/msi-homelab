@@ -1,8 +1,8 @@
 # 0043 — Wake by itself after a power cut: an RTC alarm
 
-**Status:** in force (installed 2026-12-02). The RTC wake from power-off is
-verified on this laptop (`rtcwake -m off -s 180`: it powered on by itself);
-the unplug test is pending. Replaces the last point of [decision 0042](0042-power-cuts-clean-poweroff-and-heartbeat.md)
+**Status:** in force, **verified** (2026-12-02): `rtcwake -m off -s 180`
+powered it on from off, and in the unplug test (5-minute wake) it booted by
+itself after the charger was plugged back in. Replaces the last point of [decision 0042](0042-power-cuts-clean-poweroff-and-heartbeat.md)
 ("after a cut longer than the battery, the power button").
 
 **Context.** After the clean power-off at 10 % the server stays off when the
