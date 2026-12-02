@@ -34,6 +34,7 @@ it lasts, and a message when it is resolved.
 | Root disk low | < 20 % free for 30 min | about 90 GB on this disk |
 | Disk full within 7 days | the 6-hour trend reaches zero within a week, for 1 h | catches a runaway log or download early |
 | On battery | charger disconnected for 2 min | a power cut, or the cable came out |
+| Battery low while on battery | below 25 % with the charger out, for 1 min | the server powers itself off at 10 % ([page 23](23-power-cuts.md)) |
 | Battery limit lost | thresholds not 50/60 for 10 min | [page 09](09-battery-limit.md) |
 | GPU awake | not in D3cold for 15 min | normally off 99.97 % of the time; awake costs several watts |
 | Security updates | pending for 3 days | time to install them |
@@ -92,7 +93,7 @@ docker compose -p <project> --env-file ../../.env -f compose.yaml -f ../garmin/c
 (Leave out `-f ../garmin/compose.garmin.yaml` if the Garmin module is not
 installed.)
 
-### 4. Optional: a dead man's switch
+### 4. A dead man's switch (see also [page 23](23-power-cuts.md))
 
 For "the server is down", something **outside** must notice the silence.
 Create a check at a service such as healthchecks.io (period 1 minute, grace a
@@ -104,7 +105,7 @@ server is alive.
 
 ## Verify
 
-- Grafana → **Alerting → Alert rules**, folder "Alerts": 18 rules, all
+- Grafana → **Alerting → Alert rules**, folder "Alerts": 19 rules, all
   "Normal" (one may be "Pending", for example security updates waiting).
 - A test without touching the machine: start a container that reports itself
   unhealthy, wait about 7 minutes for the alert, then remove it for "resolved":

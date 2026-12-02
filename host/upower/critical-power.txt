@@ -1,0 +1,11 @@
+# Values set in /etc/UPower/UPower.conf (runbook page 23). UPower 1.90.3 on
+# Ubuntu 24.04 reads that one file; the other keys keep their defaults.
+#
+# The server runs on its battery during a power cut. At 10 % it powers off
+# cleanly (containers and databases stopped in order); the default,
+# HybridSleep at 2 %, needs hibernation, which is not configured here, so the
+# battery could simply run flat.
+PercentageLow=25
+PercentageCritical=15
+PercentageAction=10
+CriticalPowerAction=PowerOff

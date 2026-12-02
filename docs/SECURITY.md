@@ -55,8 +55,10 @@ on any particular machine.
   and access to your Garmin session; it is pinned and reviewed only partially
   (login, token handling, network use).
 - **Alerts go through a third party** (ntfy, Telegram or e-mail), and the
-  server cannot report its own outage without the optional dead man's switch
-  ([decision 0033](decisions/0033-grafana-alerting-provisioned.md)).
+  server's own outage is reported by an outside heartbeat service, which
+  learns that the server is alive and from which address
+  ([decisions 0033](decisions/0033-grafana-alerting-provisioned.md),
+  [0042](decisions/0042-power-cuts-clean-poweroff-and-heartbeat.md)).
 - **Text inside the data reaches the model**: an activity's name, for
   example, is typed in Garmin Connect and comes back in the tool results; a
   crafted name could steer an answer. The model can only read, has no network

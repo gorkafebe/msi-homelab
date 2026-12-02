@@ -20,6 +20,9 @@ values**: replace every `<...>` on the machine, never in this repository.
 | [systemd/homelab-restore-test.timer](systemd/homelab-restore-test.timer) | `/etc/systemd/system/homelab-restore-test.timer` | `644` | [15](../docs/runbook/15-backups.md) |
 | [systemd/homelab-health.service](systemd/homelab-health.service) | `/etc/systemd/system/homelab-health.service` | `644` | [18](../docs/runbook/18-alerts.md) |
 | [systemd/homelab-health.timer](systemd/homelab-health.timer) | `/etc/systemd/system/homelab-health.timer` | `644` | [18](../docs/runbook/18-alerts.md) |
+| [systemd/homelab-coach-analyze.service](systemd/homelab-coach-analyze.service), [.timer](systemd/homelab-coach-analyze.timer) | `/etc/systemd/system/` | `644` | [20](../docs/runbook/20-activity-analysis.md) |
+| [systemd/homelab-coach-plan.service](systemd/homelab-coach-plan.service), [.timer](systemd/homelab-coach-plan.timer) | `/etc/systemd/system/` | `644` | [21](../docs/runbook/21-weekly-plan.md) |
+| [upower/critical-power.txt](upower/critical-power.txt) | four values in `/etc/UPower/UPower.conf` | `644` | [23](../docs/runbook/23-power-cuts.md) |
 
 Copy them with an editor (`sudo nano <destination>`), not by pasting long
 shell here-documents: a here-document that is not closed correctly runs the
