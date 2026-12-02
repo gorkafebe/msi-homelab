@@ -110,6 +110,30 @@ groups:
             datasourceUid: __expr__
             model: {refId: C, type: threshold, expression: A, conditions: [{evaluator: {type: lt, params: [1]}}]}
 
+      - uid: battery-low-on-battery
+        title: Battery low while on battery (power-off near)
+        condition: C
+        for: 1m
+        noDataState: OK
+        execErrState: Error
+        labels: {severity: critical}
+        annotations:
+          summary: 'On battery at {{ printf "%.0f" $values.A.Value }} %: the server powers itself off at 10 % (runbook page 23).'
+        data:
+          - refId: A
+            relativeTimeRange: {from: 300, to: 0}
+            datasourceUid: prometheus
+            # The charge only while the charger is out; with the charger in, no data (= OK).
+            model:
+              refId: A
+              instant: true
+              expr: >-
+                max(node_power_supply_capacity{power_supply="BAT1"})
+                and on() (max(node_power_supply_online{power_supply="ADP1"}) < 1)
+          - refId: C
+            datasourceUid: __expr__
+            model: {refId: C, type: threshold, expression: A, conditions: [{evaluator: {type: lt, params: [25]}}]}
+
       - uid: battery-limit-lost
         title: Battery charge limit is not 50/60
         condition: C
