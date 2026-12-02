@@ -1,6 +1,7 @@
 # 0042 — Power cuts: a clean power-off at 10 % and a heartbeat to an outside service
 
-**Status:** planned (2026-12-02). Completes the dead man's switch left
+**Status:** in force for the heartbeat (verified 2026-12-02); planned for the
+power-off on low battery (unplug test pending). Completes the dead man's switch left
 optional in [decision 0033](0033-grafana-alerting-provisioned.md).
 
 **Context.** The server is a laptop: its battery is a small UPS (about 20 Wh

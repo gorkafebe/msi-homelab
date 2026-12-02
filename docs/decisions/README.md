@@ -52,4 +52,4 @@ Statuses: **in force**, **executed** (a one-off action that was done),
 | [0039](0039-agent-energy-accounting.md) | The training agent's energy, measured per job from RAPL | in force |
 | [0040](0040-gpu-nvk-rejected-on-kernel-6-8.md) | The GPU through the open driver (NVK): fast, but rejected on kernel 6.8 | in force |
 | [0041](0041-garmin-fetcher-short-network-retries.md) | The Garmin fetcher retries network failures, briefly; everything else still holds | in force |
-| [0042](0042-power-cuts-clean-poweroff-and-heartbeat.md) | Power cuts: a clean power-off at 10 % and a heartbeat to an outside service | planned |
+| [0042](0042-power-cuts-clean-poweroff-and-heartbeat.md) | Power cuts: a clean power-off at 10 % and a heartbeat to an outside service | in force (heartbeat); planned (power-off) |

@@ -95,6 +95,10 @@ installed.)
 
 ### 4. A dead man's switch (see also [page 23](23-power-cuts.md))
 
+**Verified 2026-12-02** with healthchecks.io and its ntfy integration: "down"
+6 minutes after the health timer was stopped, "up" a minute after it was
+started again.
+
 For "the server is down", something **outside** must notice the silence.
 Create a check at a service such as healthchecks.io (period 1 minute, grace a
 few minutes), connect it to the same channel there, and put its ping URL in

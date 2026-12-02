@@ -86,6 +86,13 @@ compose file can add more ([decision 0026](decisions/0026-single-grafana-two-fol
 bit, so nobody could enter it ("Permission denied" listing `/app`). **Fix:**
 create the folder first with its own mode (`install -d -m 755 /app`).
 
+### `pass` asks for a "password" when it stores any secret
+*Source: dead man's switch setup, 2026-12-02.* `pass insert` prompts "Enter password" even
+when the secret is a URL; a password was typed instead of the ping URL, and the health
+timer then looked it up as a host name every minute (DNS queries, journal lines). **Fix:**
+check what was stored before using it — the activation now turns the heartbeat on only if
+the value starts with the service's ping address ([runbook 23](runbook/23-power-cuts.md)).
+
 ### The Garmin fetcher held after a reboot, with no login attempt
 *Source: 2026-12-01.* Docker started the fetcher 3 s after boot, before names resolved; the
 library took the unreachable server for an expired session, asked for a password (no

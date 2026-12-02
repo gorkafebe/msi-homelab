@@ -74,7 +74,8 @@ and plans come from a small local model and a set of rules
 
 **Not verified:** the training agent's analysis of a real activity and its Sunday plan timer
 (questions on real data, a plan made by hand and the 15-minute timer are). No off-site backups yet. Alerts go
-to a phone through ntfy ([runbook 18](docs/runbook/18-alerts.md)).
+to a phone through ntfy, and an outside heartbeat says when the server itself is down
+([runbooks 18](docs/runbook/18-alerts.md), [23](docs/runbook/23-power-cuts.md)).
 
 ## History and credits
 

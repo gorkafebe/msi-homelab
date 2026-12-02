@@ -1,6 +1,9 @@
 # 23 — Power cuts: a clean power-off, and an alert from outside
 
-**Status:** planned (2026-12-02). Design:
+**Status:** the heartbeat is **verified** (2026-12-02): pings every minute, a
+"down" alert on the phone after the health timer was stopped for 6 minutes,
+"up" when it was started again. The clean power-off on low battery:
+planned (a real unplug test pending). Design:
 [decision 0042](../decisions/0042-power-cuts-clean-poweroff-and-heartbeat.md).
 
 ## Goal
@@ -38,13 +41,20 @@ is set.
 1. Create a check at healthchecks.io (or a similar service): period 1 minute,
    grace 5 minutes (a reboot takes 1-2 minutes).
 2. In that service, add the ntfy integration with the **alerts** topic.
-3. Put the ping URL in the settings file and in the password store:
+3. Put the ping URL in the password store — `pass` asks for a "password":
+   **paste the ping URL** there, twice — and turn it on only if it really is
+   one (a wrong value would be looked up as a host name every minute):
 
    ```sh
    umask 077
-   cp <repo>/scripts/health.conf.example ~/.config/homelab/health.conf   # if it does not exist
-   pass insert alerts/heartbeat-url                                        # paste the ping URL
-   sed -i "s#^\#\?HEARTBEAT_URL=.*#HEARTBEAT_URL=\"$(pass show alerts/heartbeat-url)\"#" ~/.config/homelab/health.conf
+   [ -f ~/.config/homelab/health.conf ] || cp <repo>/scripts/health.conf.example ~/.config/homelab/health.conf
+   pass insert alerts/heartbeat-url
+   u=$(pass show alerts/heartbeat-url)
+   case "$u" in
+     https://hc-ping.com/*) sed -i "s#^\#\?HEARTBEAT_URL=.*#HEARTBEAT_URL=\"$u\"#" ~/.config/homelab/health.conf && echo "OK: heartbeat on" ;;
+     *) echo "not a ping URL: not turned on" ;;
+   esac
+   unset u
    chmod 600 ~/.config/homelab/health.conf
    ```
 
