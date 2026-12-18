@@ -23,6 +23,10 @@ values**: replace every `<...>` on the machine, never in this repository.
 | [systemd/homelab-coach-analyze.service](systemd/homelab-coach-analyze.service), [.timer](systemd/homelab-coach-analyze.timer) | `/etc/systemd/system/` | `644` | [20](../docs/runbook/20-activity-analysis.md) |
 | [systemd/homelab-coach-plan.service](systemd/homelab-coach-plan.service), [.timer](systemd/homelab-coach-plan.timer) | `/etc/systemd/system/` | `644` | [21](../docs/runbook/21-weekly-plan.md) |
 | [systemd/homelab-power-wake.service](systemd/homelab-power-wake.service) | `/etc/systemd/system/homelab-power-wake.service` | `644` | [23](../docs/runbook/23-power-cuts.md) |
+| [systemd/homelab-watchdog-load.service](systemd/homelab-watchdog-load.service) | `/etc/systemd/system/homelab-watchdog-load.service` | `644` | [24](../docs/runbook/24-hangs-and-watchdog.md) |
+| [systemd/50-homelab-watchdog.conf](systemd/50-homelab-watchdog.conf) | `/etc/systemd/system.conf.d/50-homelab-watchdog.conf` | `644` | [24](../docs/runbook/24-hangs-and-watchdog.md) |
+| [sysctl/90-homelab-panic.conf](sysctl/90-homelab-panic.conf) | `/etc/sysctl.d/90-homelab-panic.conf` | `644` | [24](../docs/runbook/24-hangs-and-watchdog.md) |
+| [udev/50-homelab-xhci-no-runtime-pm.rules](udev/50-homelab-xhci-no-runtime-pm.rules) | `/etc/udev/rules.d/50-homelab-xhci-no-runtime-pm.rules` | `644` | [24](../docs/runbook/24-hangs-and-watchdog.md) |
 | [upower/critical-power.txt](upower/critical-power.txt) | four values in `/etc/UPower/UPower.conf` | `644` | [23](../docs/runbook/23-power-cuts.md) |
 
 Copy them with an editor (`sudo nano <destination>`), not by pasting long
