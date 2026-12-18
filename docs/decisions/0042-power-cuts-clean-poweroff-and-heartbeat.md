@@ -19,7 +19,9 @@ silent.
 - A Grafana alert, **Battery low while on battery**, below 25 % with the
   charger out (numbers only in its text), between "Running on battery" and
   the power-off.
-- The health timer's existing **heartbeat** turned on: one ping a minute to
+- The health timer's existing **heartbeat** turned on (since
+  [0044](0044-hangs-watchdog-and-panic-reboot.md) sent only while
+  Prometheus and Grafana answer): one ping a minute to
   an outside service (healthchecks.io or similar), which alerts through the
   same ntfy topic when pings stop for 5 minutes, and again when they resume.
 - After a cut longer than the battery the server stays off unless the

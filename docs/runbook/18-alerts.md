@@ -45,6 +45,8 @@ it lasts, and a message when it is resolved.
 | Host facts stale | textfile-gen silent for 2 min | the GPU, fan, battery-limit and update metrics go stale |
 | Container unhealthy | any container unhealthy, restarting, or stopped although it should run, for 5 min | also the Garmin fetcher when it **holds** |
 | Container health stale | the health timer silent for 5 min | without it the previous rule is blind |
+| Unclean restart | the previous boot ended without a clean shutdown; during the first day after it | a hang, a watchdog reset or a flat battery ([page 24](24-hangs-and-watchdog.md)) |
+| USB controller died | the kernel declared the USB controller dead in this boot | USB devices are gone until a reboot ([page 24](24-hangs-and-watchdog.md)) |
 | Backup failed | the last nightly backup failed | [page 15](15-backups.md) |
 | Backup too old | no success for 26 h, or none ever | one missed night plus margin |
 | Restore test failing | the last test failed, or none passed for 35 days | monthly test plus margin |
@@ -109,7 +111,7 @@ server is alive.
 
 ## Verify
 
-- Grafana → **Alerting → Alert rules**, folder "Alerts": 19 rules, all
+- Grafana → **Alerting → Alert rules**, folder "Alerts": 21 rules, all
   "Normal" (one may be "Pending", for example security updates waiting).
 - A test without touching the machine: start a container that reports itself
   unhealthy, wait about 7 minutes for the alert, then remove it for "resolved":

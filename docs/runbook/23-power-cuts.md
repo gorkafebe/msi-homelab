@@ -42,7 +42,8 @@ power-off at 10 %, **about 2 hours idle, 1 hour under load**.
 ### 1. The heartbeat (dead man's switch)
 
 The health timer (page 18) already pings `HEARTBEAT_URL` every minute when it
-is set.
+is set — and only while Prometheus and Grafana answer, so a dead alerting
+stack is reported from outside as well ([page 24](24-hangs-and-watchdog.md)).
 
 1. Create a check at healthchecks.io (or a similar service): period 1 minute,
    grace 5 minutes (a reboot takes 1-2 minutes).

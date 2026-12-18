@@ -32,6 +32,20 @@ with a USB controller error and no clean shutdown. **Cause:** unknown; no sleep
 attempt was logged. **Precaution:** mask the sleep targets; if it happens again,
 read `journalctl -b -1 | tail -n 50` after the reboot. Open.
 
+### Frozen for four days after the USB controller died
+*Source: 2026-12-05.* The server stopped answering; the journal of that boot ends
+48 minutes after `xHCI host controller not responding, assume dead` / `HC died`,
+with no shutdown, and nothing happened until the power button was pressed four
+days later. The controller had died in every boot since 2026-12-02, stuck while
+waking from runtime suspend. **Cause of the freeze:** not proven. **What changed:**
+a hardware watchdog and a reboot on panic, so a hang ends by itself; an alert after
+any unclean boot; the controller kept out of runtime suspend
+([decisions 0044](decisions/0044-hangs-watchdog-and-panic-reboot.md),
+[0045](decisions/0045-usb-controller-without-runtime-suspend.md),
+[runbook 24](runbook/24-hangs-and-watchdog.md)). **Lesson:** "comes back after a
+reboot" was tested, "comes back after a hang" was not; and the outside heartbeat
+reports an outage but cannot end it. Open.
+
 ### The time zone changed, but /etc/timezone did not
 *Source: P-17, P-40.* The server ran on UTC (times one hour off); after changing it,
 `/etc/localtime` was right and `/etc/timezone` still said `Etc/UTC`. To confirm
