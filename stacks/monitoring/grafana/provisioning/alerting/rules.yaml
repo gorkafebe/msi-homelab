@@ -327,6 +327,54 @@ groups:
             datasourceUid: __expr__
             model: {refId: C, type: threshold, expression: A, conditions: [{evaluator: {type: gt, params: [300]}}]}
 
+      # The previous boot just stopped: a hang, a watchdog reset or a panic
+      # (decision 0044), or the battery ran flat. Fires during the first day
+      # after such a boot; a planned reboot or a clean power-off does not.
+      - uid: unclean-restart
+        title: The server restarted without a clean shutdown
+        condition: C
+        for: 0s
+        noDataState: OK
+        execErrState: Error
+        labels: {severity: critical}
+        annotations:
+          summary: >-
+            The previous boot ended without a clean shutdown (a hang, a watchdog reset or the
+            battery running flat); up again for {{ printf "%.0f" $values.A.Value }} minutes
+            (runbook page 24).
+        data:
+          - refId: A
+            relativeTimeRange: {from: 300, to: 0}
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              expr: '((time() - max(node_boot_time_seconds)) / 60) and on() (min(homelab_previous_boot_clean) < 1)'
+          - refId: C
+            datasourceUid: __expr__
+            model: {refId: C, type: threshold, expression: A, conditions: [{evaluator: {type: lt, params: [1440]}}]}
+
+      # The USB controller was declared dead (decision 0045). Every USB
+      # device, a keyboard plugged in for an emergency included, is gone
+      # until the next reboot.
+      - uid: usb-controller-died
+        title: USB controller died
+        condition: C
+        for: 0s
+        noDataState: OK
+        execErrState: Error
+        labels: {severity: warning}
+        annotations:
+          summary: 'The USB controller stopped answering in this boot; USB devices are gone until a reboot (runbook page 24).'
+        data:
+          - refId: A
+            relativeTimeRange: {from: 300, to: 0}
+            datasourceUid: prometheus
+            model: {refId: A, instant: true, expr: 'max(homelab_kernel_xhci_died)'}
+          - refId: C
+            datasourceUid: __expr__
+            model: {refId: C, type: threshold, expression: A, conditions: [{evaluator: {type: gt, params: [0]}}]}
+
   - orgId: 1
     name: backups
     folder: Alerts

@@ -1,0 +1,29 @@
+# /etc/systemd/system/homelab-watchdog-load.service
+#
+# Loads the Intel TCO hardware watchdog driver early at boot (decision 0044,
+# runbook page 24). Ubuntu's kernel packages blacklist every watchdog driver
+# (/lib/modprobe.d/blacklist_linux_*.conf), and systemd-modules-load honours
+# that blacklist, so /etc/modules-load.d cannot load it. modprobe given a
+# module NAME ignores the blacklist. systemd itself then opens /dev/watchdog0
+# because of RuntimeWatchdogSec (host/systemd/50-homelab-watchdog.conf).
+#
+# Loading the driver alone starts nothing: the timer only runs once a
+# program opens the device.
+#
+# Install:  sudo systemctl daemon-reload && sudo systemctl enable homelab-watchdog-load.service
+# Check:    wdctl   (after a reboot: "Device: /dev/watchdog0", "Timeout: 60 seconds")
+# Undo:     sudo systemctl disable homelab-watchdog-load.service && sudo rm <this file>
+[Unit]
+Description=Load the hardware watchdog driver (iTCO_wdt)
+DefaultDependencies=no
+After=systemd-modules-load.service
+Before=sysinit.target
+ConditionPathExists=/sys/bus/platform/devices/iTCO_wdt
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/sbin/modprobe iTCO_wdt
+
+[Install]
+WantedBy=sysinit.target

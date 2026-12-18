@@ -13,13 +13,29 @@
 # Containers that are meant to stop (restart policy "no", e.g. one-shot jobs)
 # are left out when they have exited.
 #
+# Also writes <textfile folder>/boot.prom, from the journal (decision 0044):
+#   homelab_previous_boot_clean      1 if the previous boot ended with a clean
+#                                    shutdown, 0 if it just stopped (a hang,
+#                                    a watchdog reset, the battery running
+#                                    flat); absent when the journal has no
+#                                    previous boot
+#   homelab_kernel_xhci_died         times the USB controller was declared
+#                                    dead ("HC died") in this boot (0045)
+#
 # Optional dead man's switch: if ~/.config/homelab/health.conf sets
 # HEARTBEAT_URL, it is fetched at every run, so an outside service notices
-# when this machine stops reporting (decision 0033). Nothing else is sent.
+# when this machine stops reporting (decision 0033). It is sent only while
+# Prometheus and Grafana — the alerting itself — answer their health checks;
+# otherwise this run sends nothing, so a dead alerting stack is reported from
+# outside too, after the service's grace time, which also lets a normal
+# restart of Grafana pass without an alert (decision 0042). Nothing else is
+# sent.
 set -eu
 
 root=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
-TEXTFILE_DIR="$root/stacks/monitoring/textfile"
+TEXTFILE_DIR="${TEXTFILE_DIR:-$root/stacks/monitoring/textfile}"
+PROMETHEUS_HEALTH_URL="${PROMETHEUS_HEALTH_URL:-http://127.0.0.1:9090/-/healthy}"
+GRAFANA_HEALTH_URL="${GRAFANA_HEALTH_URL:-http://127.0.0.1:3000/api/health}"
 HEARTBEAT_URL=""
 conf="$HOME/.config/homelab/health.conf"
 # shellcheck disable=SC1090
@@ -56,6 +72,30 @@ ids=$(docker ps -aq)
 chmod 644 "$tmp"
 mv -f "$tmp" "$out"
 
+# How the previous boot ended, and USB controller deaths in this one. A clean
+# shutdown always ends with journald's own "Journal stopped" line.
+boot_out="$TEXTFILE_DIR/boot.prom"
+boot_tmp="$TEXTFILE_DIR/.boot.prom.tmp.$$"
+trap 'rm -f "$tmp" "$boot_tmp"' EXIT
+last=$(journalctl -b -1 -n 1 -q --no-pager -o cat 2>/dev/null || true)
+died=$(journalctl -k -b -q --no-pager -o cat -g 'HC died' 2>/dev/null | wc -l || true)
+{
+  if [ -n "$last" ]; then
+    echo "# HELP homelab_previous_boot_clean 1 if the previous boot ended with a clean shutdown, 0 if it just stopped."
+    echo "# TYPE homelab_previous_boot_clean gauge"
+    if [ "$last" = "Journal stopped" ]; then echo "homelab_previous_boot_clean 1"; else echo "homelab_previous_boot_clean 0"; fi
+  fi
+  echo "# HELP homelab_kernel_xhci_died Times the USB (xHCI) controller was declared dead in this boot."
+  echo "# TYPE homelab_kernel_xhci_died gauge"
+  echo "homelab_kernel_xhci_died ${died:-0}"
+} >"$boot_tmp"
+chmod 644 "$boot_tmp"
+mv -f "$boot_tmp" "$boot_out"
+
 if [ -n "$HEARTBEAT_URL" ]; then
-  curl -fsS -m 10 --retry 2 -o /dev/null "$HEARTBEAT_URL" || echo "heartbeat failed" >&2
+  if curl -fsS -m 5 -o /dev/null "$PROMETHEUS_HEALTH_URL" && curl -fsS -m 5 -o /dev/null "$GRAFANA_HEALTH_URL"; then
+    curl -fsS -m 10 --retry 2 -o /dev/null "$HEARTBEAT_URL" || echo "heartbeat failed" >&2
+  else
+    echo "Prometheus or Grafana not healthy: no heartbeat this minute" >&2
+  fi
 fi

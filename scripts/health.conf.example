@@ -4,5 +4,6 @@
 # Dead man's switch: a URL fetched every minute while this machine works. An
 # outside service (healthchecks.io or similar) alerts when the pings stop —
 # the only way to learn that the server itself is off, frozen or offline.
+# It is sent only while Prometheus and Grafana answer their health checks.
 # Empty: no ping.
 #HEARTBEAT_URL="https://hc-ping.com/<your-check-uuid>"
