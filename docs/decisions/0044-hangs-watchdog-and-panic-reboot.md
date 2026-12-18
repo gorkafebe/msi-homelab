@@ -1,6 +1,7 @@
 # 0044 — Hangs: a hardware watchdog, a reboot on panic, and an alert after an unclean boot
 
-**Status:** in force (2026-12-18); not verified on the server yet
+**Status:** in force (2026-12-18); installed, systemd feeds the watchdog; the
+reset test still to do
 ([runbook page 24](../runbook/24-hangs-and-watchdog.md)).
 
 **Context.** On 2026-12-05 the server froze and stayed frozen for almost
@@ -17,7 +18,8 @@ can only report the outage; it cannot end it.
 - **The chipset's watchdog** (Intel TCO, `iTCO_wdt`; the platform device is
   there, the ACPI WDAT table is not) loaded by a oneshot unit early at boot,
   because `systemd-modules-load` honours the blacklist and `modprobe <name>`
-  does not. **systemd feeds it** (`RuntimeWatchdogSec=60s`): if the kernel
+  does not. **systemd feeds it** (`RuntimeWatchdogSec=60s`; it opens the
+  device as soon as the driver appears): if the kernel
   or PID 1 stops, the chipset resets the machine 1-2 minutes later.
   `RebootWatchdogSec=10min` (systemd's default) covers a reboot that hangs.
 - **Reboot on kernel failure:** `kernel.panic = 10`, `softlockup_panic = 1`,

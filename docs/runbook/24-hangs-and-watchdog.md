@@ -1,7 +1,8 @@
 # 24 — Hangs: the hardware watchdog, reboot on panic, and the USB controller
 
-**Status:** planned (2026-12-18): templates, alerts and tests written; not
-installed on the server yet.
+**Status:** installed (2026-12-18): systemd feeds the watchdog and the panic
+settings are active; the reset test, the USB rule (next boot) and two weeks
+of observation: to do.
 
 ## Goal
 
@@ -48,8 +49,8 @@ sudo systemctl enable homelab-watchdog-load.service
 sudo sysctl --system
 ```
 
-`sysctl -n kernel.panic` now prints `10`. The watchdog and the USB rule start
-working at the next boot, which the first test provides.
+`sysctl -n kernel.panic` now prints `10`. The USB rule starts working at the
+next boot.
 
 ### 2. Load the driver and look at it
 
@@ -59,23 +60,34 @@ sudo wdctl
 journalctl -k -b -g iTCO -o cat
 ```
 
-`wdctl` must show a device (`iTCO_wdt`, a timeout in seconds). If the kernel
-log says the firmware has disabled the reboot ("NO_REBOOT"), the watchdog
-cannot reset this machine: stop here, undo, and write it in decision 0044.
-
-### 3. Test the watchdog (resets the machine)
-
-Starting the timer and closing it without the "magic close" leaves it
-running with nobody feeding it:
+`wdctl` must show `iTCO_wdt`. systemd opens the device as soon as the driver
+appears, without a reboot: `Timeout: 60 seconds` (the driver's own default
+is 30) and
 
 ```sh
-sudo sh -c 'sync; echo 1 > /dev/watchdog0'
+systemctl show -p WatchdogDevice -p WatchdogLastPingTimestamp   # /dev/watchdog0, seconds ago
+cat /sys/class/watchdog/watchdog0/state                         # active
 ```
 
-Expected: the kernel logs "watchdog did not stop!", and within one or two
-minutes (the timer resets on its second expiry) the machine restarts by itself,
-without a shutdown. That boot already loads the driver, lets systemd feed it
-and applies the USB rule.
+Seen on 2026-12-18. If the kernel log says the firmware has disabled the
+reboot ("NO_REBOOT"), the watchdog cannot reset this machine: stop here,
+undo, and write it in decision 0044.
+
+### 3. Test the watchdog with a hung kernel (resets the machine)
+
+systemd holds the device, so the test is the real case: a kernel that stops
+and does not reboot by itself. Turn the reboot on panic off for this boot
+only, then crash the kernel:
+
+```sh
+sudo sysctl -w kernel.panic=0
+sudo sh -c 'sync; echo c > /proc/sysrq-trigger'
+```
+
+Expected: the session freezes; nothing feeds the watchdog any more, and
+within one or two minutes the chipset resets the machine. Without the
+watchdog it would stay frozen, as on 2026-12-05. The next boot reads
+`kernel.panic = 10` again from `/etc/sysctl.d`, and applies the USB rule.
 
 ### 4. Check after that boot
 
@@ -91,15 +103,19 @@ grep -h previous_boot_clean stacks/monitoring/textfile/boot.prom   # 0
 Within a few minutes the phone receives **"The server restarted without a
 clean shutdown"**.
 
-### 5. Test a kernel panic (optional; resets the machine again)
+The panic's log is under `/var/lib/systemd/pstore/`
+(`sudo ls -R /var/lib/systemd/pstore`).
+
+### 5. Test the reboot on panic (optional; resets the machine again)
+
+The same crash with `kernel.panic = 10` in force:
 
 ```sh
 sudo sh -c 'sync; echo c > /proc/sysrq-trigger'
 ```
 
-Expected: back about 10 s plus a normal boot later; the panic's log under
-`/var/lib/systemd/pstore/` (`sudo ls -R /var/lib/systemd/pstore`), and the
-same alert.
+Expected: the kernel itself reboots 10 s after the panic, before the
+watchdog would; back after a normal boot, with the same alert.
 
 ## Verify, every day for two weeks
 
