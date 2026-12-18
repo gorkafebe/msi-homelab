@@ -11,7 +11,8 @@ Ubuntu's kernel packages blacklist every watchdog driver, so there was no
 `/dev/watchdog`, and `kernel.panic = 0` makes a panicked kernel wait forever.
 A laptop has no management controller, and a smart plug cannot power-cycle a
 machine with a battery. The outside heartbeat ([0042](0042-power-cuts-clean-poweroff-and-heartbeat.md))
-can only report the outage; it cannot end it.
+did report it — the "down" alert arrived that day — but it can only report an
+outage, not end it: detection worked, recovery did not exist.
 
 **Decision.**
 

@@ -35,8 +35,8 @@ read `journalctl -b -1 | tail -n 50` after the reboot. Open.
 ### Frozen for four days after the USB controller died
 *Source: 2026-12-05.* The server stopped answering; the journal of that boot ends
 48 minutes after `xHCI host controller not responding, assume dead` / `HC died`,
-with no shutdown, and nothing happened until the power button was pressed four
-days later. The controller had died in every boot since 2026-12-02, stuck while
+with no shutdown. The outside heartbeat reported "down" on the phone as designed,
+but nothing could end the hang until the power button was pressed four days later. The controller had died in every boot since 2026-12-02, stuck while
 waking from runtime suspend. **Cause of the freeze:** not proven. **What changed:**
 a hardware watchdog and a reboot on panic, so a hang ends by itself; an alert after
 any unclean boot; the controller kept out of runtime suspend
