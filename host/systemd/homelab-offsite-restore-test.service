@@ -1,0 +1,21 @@
+# /etc/systemd/system/homelab-offsite-restore-test.service
+#
+# Monthly restore test of the second repository (scripts/backup-restore-test.sh,
+# runbook page 26). Started by homelab-offsite-restore-test.timer. Replace <user> and
+# <repo> as in homelab-backup.service.
+#
+# Run now:  sudo systemctl start homelab-offsite-restore-test.service
+# Logs:     journalctl -u homelab-offsite-restore-test.service -n 50
+[Unit]
+Description=Monthly restore test of the second backup repository
+Wants=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+User=<user>
+ExecStart=<repo>/scripts/backup-restore-test.sh --offsite
+Nice=10
+IOSchedulingClass=idle
+NoNewPrivileges=yes
+PrivateTmp=yes

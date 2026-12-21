@@ -1,5 +1,6 @@
 # shellcheck shell=sh
-# Shared by backup-init.sh, backup-nightly.sh and backup-restore-test.sh.
+# Shared by backup-init.sh, backup-nightly.sh, backup-offsite.sh and
+# backup-restore-test.sh.
 # Sourced, never run. Callers set NAME and root (repository root) first.
 # The variables below are used by the callers, and root is set by them:
 # shellcheck disable=SC2034,SC2154
@@ -32,6 +33,9 @@ load_conf() {
   INFLUXDB_RPC_PORT=8088
   PG_DUMP_CONTAINERS=""
   EXTRA_DIRS=""
+  OFFSITE_REPOSITORY=""
+  OFFSITE_CREDENTIALS_FILE=""
+  OFFSITE_KEEP="$RESTIC_KEEP"
   [ -r "$CONF" ] || die "missing $CONF (run scripts/backup-init.sh)"
   # shellcheck disable=SC1090
   . "$CONF"
@@ -60,6 +64,21 @@ restic_run() {
     -v "$RESTIC_PASSWORD_FILE:/run/restic-password:ro" -e RESTIC_PASSWORD_FILE=/run/restic-password \
     -v "$RESTIC_CACHE_DIR:/cache" -e RESTIC_CACHE_DIR=/cache \
     "$RESTIC_IMAGE" "$@"
+}
+
+# From here on restic_run works on the second repository (runbook page 26). It
+# has the same password: the key kept in the password store opens both.
+use_offsite() {
+  [ -n "$OFFSITE_REPOSITORY" ] || die "OFFSITE_REPOSITORY is not set in $CONF"
+  RESTIC_REPOSITORY=$OFFSITE_REPOSITORY
+  RESTIC_CREDENTIALS_FILE=$OFFSITE_CREDENTIALS_FILE
+}
+
+# Docker would create a missing local folder: refuse one with no repository.
+offsite_ready() {
+  case "$OFFSITE_REPOSITORY" in
+    /*) [ -f "$OFFSITE_REPOSITORY/config" ] || die "no repository in $OFFSITE_REPOSITORY (disk not mounted, or run scripts/backup-offsite.sh --init)" ;;
+  esac
 }
 
 # write_prom <file name>: stdin -> $TEXTFILE_DIR/<name>, atomically (the

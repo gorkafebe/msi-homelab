@@ -2,7 +2,8 @@
 # Monthly restore test: a backup only counts once it has been restored
 # (decision 0025). Run by host/systemd/homelab-restore-test.timer, or by hand:
 #
-#   scripts/backup-restore-test.sh
+#   scripts/backup-restore-test.sh              the nightly repository
+#   scripts/backup-restore-test.sh --offsite    the second one (runbook page 26)
 #
 # 1. restic check --read-data: every byte of the repository is read and
 #    verified against its hash.
@@ -16,7 +17,8 @@
 #    - each folder in EXTRA_DIRS: not empty, and `git fsck` for a repository;
 #    - InfluxDB (if present): restored into a throwaway InfluxDB (tmpfs), and
 #      its databases must appear.
-# 3. homelab_restore_test_* metrics into the textfile folder.
+# 3. homelab_restore_test_* metrics (homelab_offsite_restore_test_* with
+#    --offsite) into the textfile folder.
 set -eu
 
 NAME=homelab-restore-test
@@ -25,10 +27,17 @@ root=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
 . "$root/scripts/backup-lib.sh"
 load_conf
 umask 077
+metric=homelab_restore_test
+prom=restore-test.prom
+case "${1:-}" in
+  "") ;;
+  --offsite) use_offsite; metric=homelab_offsite_restore_test; prom=offsite-restore-test.prom ;;
+  *) echo "usage: $0 [--offsite]" >&2; exit 2 ;;
+esac
 
 mkdir -p "$(dirname -- "$STAGING_DIR")"
 exec 9>"$STAGING_DIR.lock"
-flock -n 9 || die "another backup or restore test is running"
+flock -w 3600 9 || die "another backup or restore test is still running"
 
 P=homelab-restore-test
 work=$(mktemp -d "$STAGING_DIR.restore.XXXXXX")
@@ -44,22 +53,22 @@ finish() {
     ok=1; last=$now
     log "RESTORE TEST OK in $((now - start)) s"
   else
-    ok=0; last=$(prom_value restore-test.prom homelab_restore_test_last_success_timestamp_seconds)
+    ok=0; last=$(prom_value "$prom" "${metric}_last_success_timestamp_seconds")
     log "RESTORE TEST FAILED (exit $rc)"
   fi
   {
-    echo "# HELP homelab_restore_test_last_result 1 if the last restore test passed, 0 if it failed."
-    echo "# TYPE homelab_restore_test_last_result gauge"
-    echo "homelab_restore_test_last_result $ok"
-    echo "# HELP homelab_restore_test_last_run_timestamp_seconds When the last restore test ended."
-    echo "# TYPE homelab_restore_test_last_run_timestamp_seconds gauge"
-    echo "homelab_restore_test_last_run_timestamp_seconds $now"
+    echo "# HELP ${metric}_last_result 1 if the last restore test passed, 0 if it failed."
+    echo "# TYPE ${metric}_last_result gauge"
+    echo "${metric}_last_result $ok"
+    echo "# HELP ${metric}_last_run_timestamp_seconds When the last restore test ended."
+    echo "# TYPE ${metric}_last_run_timestamp_seconds gauge"
+    echo "${metric}_last_run_timestamp_seconds $now"
     if [ -n "$last" ]; then
-      echo "# HELP homelab_restore_test_last_success_timestamp_seconds When the last passing restore test ended."
-      echo "# TYPE homelab_restore_test_last_success_timestamp_seconds gauge"
-      echo "homelab_restore_test_last_success_timestamp_seconds $last"
+      echo "# HELP ${metric}_last_success_timestamp_seconds When the last passing restore test ended."
+      echo "# TYPE ${metric}_last_success_timestamp_seconds gauge"
+      echo "${metric}_last_success_timestamp_seconds $last"
     fi
-  } | write_prom restore-test.prom || log "could not write the restore-test metrics"
+  } | write_prom "$prom" || log "could not write the restore-test metrics"
   exit "$rc"
 }
 trap finish EXIT
@@ -73,6 +82,7 @@ wait_for() {
   done
 }
 
+[ "$metric" = homelab_restore_test ] || offsite_ready
 log "restic: check --read-data"
 restic_run -- check --quiet --read-data
 

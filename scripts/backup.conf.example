@@ -13,6 +13,13 @@
 #RESTIC_CREDENTIALS_FILE=
 #RESTIC_PASSWORD_FILE=$HOME/.config/homelab/restic-password
 
+# A second repository, copied from the first after the nightly backup by
+# scripts/backup-offsite.sh (runbook page 26). Same forms as above; same
+# password. OFFSITE_KEEP="" never deletes there (for keys that may not).
+#OFFSITE_REPOSITORY=
+#OFFSITE_CREDENTIALS_FILE=
+#OFFSITE_KEEP="--keep-daily 7 --keep-weekly 4 --keep-monthly 12"
+
 # Snapshots kept after each nightly run.
 #RESTIC_KEEP="--keep-daily 7 --keep-weekly 4 --keep-monthly 12"
 

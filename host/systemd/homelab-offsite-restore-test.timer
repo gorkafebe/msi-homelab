@@ -1,0 +1,16 @@
+# /etc/systemd/system/homelab-offsite-restore-test.timer
+#
+# The 2nd of every month at 05:30, after that night's copy.
+#
+# Install:  sudo systemctl daemon-reload && sudo systemctl enable --now homelab-offsite-restore-test.timer
+# Undo:     sudo systemctl disable --now homelab-offsite-restore-test.timer && sudo rm <this file> <the .service>
+[Unit]
+Description=Monthly restore test of the second backup repository
+
+[Timer]
+OnCalendar=*-*-02 05:30:00
+RandomizedDelaySec=5min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,22 @@
+# /etc/systemd/system/homelab-offsite.service
+#
+# Copies the nightly snapshots to the second repository
+# (scripts/backup-offsite.sh, runbook page 26). Started by
+# homelab-offsite.timer. Replace <user> and <repo> as in
+# homelab-backup.service.
+#
+# Run now:  sudo systemctl start homelab-offsite.service
+# Logs:     journalctl -u homelab-offsite.service -n 50
+[Unit]
+Description=Copy the homelab backup to the second repository (restic)
+Wants=docker.service network-online.target
+After=docker.service network-online.target homelab-backup.service
+
+[Service]
+Type=oneshot
+User=<user>
+ExecStart=<repo>/scripts/backup-offsite.sh
+Nice=10
+IOSchedulingClass=idle
+NoNewPrivileges=yes
+PrivateTmp=yes

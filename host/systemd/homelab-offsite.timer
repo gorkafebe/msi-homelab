@@ -1,0 +1,14 @@
+# /etc/systemd/system/homelab-offsite.timer
+#
+# Every night, half an hour after the backup it copies.
+# Enable it only after a first copy by hand has worked (runbook page 26).
+[Unit]
+Description=Copy the homelab backup to the second repository at 04:30
+
+[Timer]
+OnCalendar=*-*-* 04:30:00
+RandomizedDelaySec=5min
+Persistent=true
+
+[Install]
+WantedBy=timers.target
