@@ -56,7 +56,7 @@ has "healthy: no USB death" "$tf/boot.prom" "homelab_kernel_xhci_died 0"
 has "healthy: watchdog held" "$tf/host.prom" "homelab_watchdog_active 1"
 has "healthy: USB power management off" "$tf/host.prom" "homelab_xhci_runtime_pm_off 1"
 has "healthy: no failed unit" "$tf/host.prom" "homelab_systemd_failed_units 0"
-[ ! -e "$tf/disk.prom" ] && echo "PASS no disk metrics without the service" || { echo "FAIL disk.prom exists"; fails=$((fails + 1)); }
+if [ -e "$tf/disk.prom" ]; then echo "FAIL disk.prom exists"; fails=$((fails + 1)); else echo "PASS no disk metrics without the service"; fi
 
 echo "some last line" >"$STUB/last"; echo "HC died; cleaning up" >"$STUB/died"
 printf '%s\n' 'a.service loaded failed failed A' 'dev-x\x2dy.mount loaded failed failed B' >"$STUB/failed"
