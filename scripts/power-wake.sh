@@ -17,12 +17,13 @@
 #          alarm and let the boot go on.
 #
 # Every check fails open: no AC or battery reading means a normal boot.
+# PS and ALARM can be set for the tests (scripts/test-host-scripts.sh).
 set -eu
 
 WAKE_MIN=${WAKE_MIN:-5}
 ARM_PCT=${ARM_PCT:-15}
-PS=/sys/class/power_supply
-ALARM=/sys/class/rtc/rtc0/wakealarm
+PS=${PS:-/sys/class/power_supply}
+ALARM=${ALARM:-/sys/class/rtc/rtc0/wakealarm}
 
 log() { echo "power-wake: $*"; }
 

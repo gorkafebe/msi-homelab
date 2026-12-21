@@ -1,0 +1,12 @@
+# /etc/systemd/system/homelab-disk-health.timer
+#
+# Every hour, from two minutes after boot. See the .service.
+[Unit]
+Description=Read the health of the NVMe drive every hour
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=1h
+
+[Install]
+WantedBy=timers.target

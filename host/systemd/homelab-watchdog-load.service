@@ -7,6 +7,10 @@
 # module NAME ignores the blacklist. systemd itself then opens /dev/watchdog0
 # because of RuntimeWatchdogSec (host/systemd/50-homelab-watchdog.conf).
 #
+# No condition on the device: it appears a moment later, when the SMBus driver
+# (i2c_i801) loads. A driver loaded first simply waits for its device; a
+# ConditionPathExists here made systemd skip the unit at boot (2026-12-18).
+#
 # Loading the driver alone starts nothing: the timer only runs once a
 # program opens the device.
 #
@@ -18,7 +22,6 @@ Description=Load the hardware watchdog driver (iTCO_wdt)
 DefaultDependencies=no
 After=systemd-modules-load.service
 Before=sysinit.target
-ConditionPathExists=/sys/bus/platform/devices/iTCO_wdt
 
 [Service]
 Type=oneshot

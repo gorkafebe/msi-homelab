@@ -13,14 +13,7 @@
 # Containers that are meant to stop (restart policy "no", e.g. one-shot jobs)
 # are left out when they have exited.
 #
-# Also writes <textfile folder>/boot.prom, from the journal (decision 0044):
-#   homelab_previous_boot_clean      1 if the previous boot ended with a clean
-#                                    shutdown, 0 if it just stopped (a hang,
-#                                    a watchdog reset, the battery running
-#                                    flat); absent when the journal has no
-#                                    previous boot
-#   homelab_kernel_xhci_died         times the USB controller was declared
-#                                    dead ("HC died") in this boot (0045)
+# Then runs scripts/host-health.sh (boot, watchdog, failed units, disk).
 #
 # Optional dead man's switch: if ~/.config/homelab/health.conf sets
 # HEARTBEAT_URL, it is fetched at every run, so an outside service notices
@@ -72,25 +65,9 @@ ids=$(docker ps -aq)
 chmod 644 "$tmp"
 mv -f "$tmp" "$out"
 
-# How the previous boot ended, and USB controller deaths in this one. A clean
-# shutdown always ends with journald's own "Journal stopped" line.
-boot_out="$TEXTFILE_DIR/boot.prom"
-boot_tmp="$TEXTFILE_DIR/.boot.prom.tmp.$$"
-trap 'rm -f "$tmp" "$boot_tmp"' EXIT
-last=$(journalctl -b -1 -n 1 -q --no-pager -o cat 2>/dev/null || true)
-died=$(journalctl -k -b -q --no-pager -o cat -g 'HC died' 2>/dev/null | wc -l || true)
-{
-  if [ -n "$last" ]; then
-    echo "# HELP homelab_previous_boot_clean 1 if the previous boot ended with a clean shutdown, 0 if it just stopped."
-    echo "# TYPE homelab_previous_boot_clean gauge"
-    if [ "$last" = "Journal stopped" ]; then echo "homelab_previous_boot_clean 1"; else echo "homelab_previous_boot_clean 0"; fi
-  fi
-  echo "# HELP homelab_kernel_xhci_died Times the USB (xHCI) controller was declared dead in this boot."
-  echo "# TYPE homelab_kernel_xhci_died gauge"
-  echo "homelab_kernel_xhci_died ${died:-0}"
-} >"$boot_tmp"
-chmod 644 "$boot_tmp"
-mv -f "$boot_tmp" "$boot_out"
+# The host itself: boot, watchdog, failed units, disk (its own script; a
+# failure there must not stop the heartbeat below).
+TEXTFILE_DIR="$TEXTFILE_DIR" "$root/scripts/host-health.sh" || echo "host-health.sh failed" >&2
 
 if [ -n "$HEARTBEAT_URL" ]; then
   if curl -fsS -m 5 -o /dev/null "$PROMETHEUS_HEALTH_URL" && curl -fsS -m 5 -o /dev/null "$GRAFANA_HEALTH_URL"; then

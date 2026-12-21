@@ -1,0 +1,25 @@
+# /etc/systemd/system/homelab-disk-health.service
+#
+# Reads the NVMe drive's health with smartctl (package smartmontools), which
+# needs root, into /run/homelab-smart/disk.json. Root runs ONLY that system
+# binary, never a script of the repository: scripts/host-health.sh turns the
+# file into metrics as your user (decision 0046, runbook page 25).
+# -H -A leaves out the serial number. smartctl's exit code is a set of
+# warning bits, so it is ignored ("-"): the metrics judge the content.
+#
+# Install:  sudo systemctl daemon-reload && sudo systemctl enable --now homelab-disk-health.timer
+# Undo:     sudo systemctl disable --now homelab-disk-health.timer && sudo rm <this file> <the .timer>
+[Unit]
+Description=Read the health of the NVMe drive
+
+[Service]
+Type=oneshot
+RuntimeDirectory=homelab-smart
+RuntimeDirectoryPreserve=yes
+StandardOutput=truncate:/run/homelab-smart/disk.json
+ExecStart=-/usr/sbin/smartctl --json -H -A /dev/nvme0
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateNetwork=yes

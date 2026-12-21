@@ -1,10 +1,14 @@
-# /etc/udev/rules.d/50-homelab-xhci-no-runtime-pm.rules
+# /etc/udev/rules.d/90-homelab-xhci-no-runtime-pm.rules
 #
 # Keeps the USB (xHCI) controller out of runtime power management (decision
 # 0045, runbook page 24). On this laptop the controller died at every boot
 # ("xHCI host controller not responding, assume dead / HC died"), and stayed
 # stuck in runtime_status "resuming": it fails while waking from runtime
 # suspend. "on" = never runtime-suspend it.
+#
+# The number matters: Ubuntu's 60-autosuspend.rules sets this controller to
+# "auto" (ID_AUTOSUSPEND in its hardware database). This file must be read
+# after it; as 50-... its "on" was overwritten at every boot.
 #
 # Matches every PCI device of class 0x0c0330 (USB xHCI), whatever its address.
 # Apply:  reboot (a controller that already died does not come back by itself)
