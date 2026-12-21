@@ -46,6 +46,16 @@ any unclean boot; the controller kept out of runtime suspend
 reboot" was tested, "comes back after a hang" was not; and the outside heartbeat
 reports an outage but cannot end it. Open.
 
+### Installed and enabled, and not working
+*Source: 2026-12-18.* After the first reboot with the new protections the watchdog was off
+and the USB controller still suspended itself; nobody knew for three days. **Causes:** a
+systemd `ConditionPathExists` checked for a device that the kernel creates 0.2 s later, so
+the unit was skipped (a skipped unit is not a failed one); and a udev rule numbered `50-`
+was overwritten by Ubuntu's `60-autosuspend.rules`. **Fix:** no condition, and `90-`.
+**Lesson:** loading something by hand does not test the boot; check the effect (the device's
+state, the value in `/sys`) after a real reboot, and turn that check into a metric with an
+alert ([decision 0046](decisions/0046-protections-checked-by-effect-and-disk-health.md)).
+
 ### The time zone changed, but /etc/timezone did not
 *Source: P-17, P-40.* The server ran on UTC (times one hour off); after changing it,
 `/etc/localtime` was right and `/etc/timezone` still said `Etc/UTC`. To confirm

@@ -50,6 +50,11 @@ it lasts, and a message when it is resolved.
 | Backup failed | the last nightly backup failed | [page 15](15-backups.md) |
 | Backup too old | no success for 26 h, or none ever | one missed night plus margin |
 | Restore test failing | the last test failed, or none passed for 35 days | monthly test plus margin |
+| Watchdog not active | nothing holds the hardware watchdog for 10 min | a hang would not reset the server ([page 24](24-hangs-and-watchdog.md)) |
+| USB power management on | the controller may suspend for 10 min | that is when it died ([page 24](24-hangs-and-watchdog.md)) |
+| Unit failed | any systemd unit in the failed state for 5 min | names the unit; also the system's own |
+| Disk (4 rules) | the drive reports a problem, new data errors, wear above 80 %, or not read for 3 h | [page 25](25-disk-health.md) |
+| Second backup (3 rules) | the copy failed, none for 50 h, or its restore test failed or is older than 35 days | [page 26](26-second-backup.md); silent until it is set up |
 
 **Left out on purpose:** CPU throttle events. On this laptop they are the CPU
 staying inside its power limit, not overheating: median 775 per hour, 95th
@@ -111,7 +116,7 @@ server is alive.
 
 ## Verify
 
-- Grafana → **Alerting → Alert rules**, folder "Alerts": 21 rules, all
+- Grafana → **Alerting → Alert rules**, folder "Alerts": 31 rules, all
   "Normal" (one may be "Pending", for example security updates waiting).
 - A test without touching the machine: start a container that reports itself
   unhealthy, wait about 7 minutes for the alert, then remove it for "resolved":

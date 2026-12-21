@@ -102,11 +102,13 @@ Then, one part at a time:
 
 ## Off-site and a second medium (planned)
 
+**To keep this repository and add a second one, follow [page 26](26-second-backup.md)**
+(recommended). To move the only repository instead:
+
 Point `RESTIC_REPOSITORY` in `backup.conf` at the new place (a mounted disk
 path, or `s3:…`, `sftp:…`, `rest:…`) with the provider's keys in
 `RESTIC_CREDENTIALS_FILE`, run `scripts/backup-init.sh` again and then both
-jobs by hand. To keep the local repository as well, copy snapshots across with
-`restic copy` instead.
+jobs by hand.
 
 ## Moving volumes with the stack stopped
 

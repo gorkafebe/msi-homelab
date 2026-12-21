@@ -1,6 +1,7 @@
 # 0045 — The USB controller is kept out of runtime suspend
 
-**Status:** in force (2026-12-18); effect to be measured over two weeks
+**Status:** in force (2026-12-18), corrected 2026-12-21: the first version of
+the rule had no effect, so whether it helps is **still unknown**
 ([runbook page 24](../runbook/24-hangs-and-watchdog.md)).
 
 **Context.** The kernel declared the USB (xHCI) controller dead — "xHCI host
@@ -31,3 +32,10 @@ update from the vendor, if one appears.
 be measured on the panel's power model before and after. Success: no "HC
 died" for two weeks of normal operation. If it still dies, the next
 alternative above is tried and this page updated.
+
+**Correction, 2026-12-21.** The rule was first installed as `50-...`. Ubuntu's
+`60-autosuspend.rules` runs later and sets this controller back to `auto`
+(`ID_AUTOSUSPEND=1` in its hardware database), so after the boot of 2026-12-18
+the controller was still suspending and died again 92 minutes later. The file is
+now `90-...`, and `homelab_xhci_runtime_pm_off` reports the value in force. The
+two weeks of observation start at the first boot with it.

@@ -54,5 +54,7 @@ Statuses: **in force**, **executed** (a one-off action that was done),
 | [0041](0041-garmin-fetcher-short-network-retries.md) | The Garmin fetcher retries network failures, briefly; everything else still holds | in force |
 | [0042](0042-power-cuts-clean-poweroff-and-heartbeat.md) | Power cuts: a clean power-off at 10 % and a heartbeat to an outside service | in force, verified; recovery superseded by [0043](0043-wake-after-power-cut-rtc-alarm.md) |
 | [0043](0043-wake-after-power-cut-rtc-alarm.md) | Wake by itself after a power cut: an RTC alarm every 5 minutes while on low battery | in force, verified (unplug test) |
-| [0044](0044-hangs-watchdog-and-panic-reboot.md) | Hangs: a hardware watchdog, a reboot on panic, and an alert after an unclean boot | in force (installed; reset test to do) |
-| [0045](0045-usb-controller-without-runtime-suspend.md) | The USB controller is kept out of runtime suspend | in force (effect to be measured) |
+| [0044](0044-hangs-watchdog-and-panic-reboot.md) | in force, corrected; watchdog reset **not proven** |
+| [0045](0045-usb-controller-without-runtime-suspend.md) | in force, corrected; effect to be measured |
+| [0046](0046-protections-checked-by-effect-and-disk-health.md) | Protections are checked by their effect; failed units and the disk are watched | in force (disk health: planned) |
+| [0047](0047-second-backup-repository.md) | A second backup repository, copied from the first | ready; destination not decided |

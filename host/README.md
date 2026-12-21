@@ -26,7 +26,10 @@ values**: replace every `<...>` on the machine, never in this repository.
 | [systemd/homelab-watchdog-load.service](systemd/homelab-watchdog-load.service) | `/etc/systemd/system/homelab-watchdog-load.service` | `644` | [24](../docs/runbook/24-hangs-and-watchdog.md) |
 | [systemd/50-homelab-watchdog.conf](systemd/50-homelab-watchdog.conf) | `/etc/systemd/system.conf.d/50-homelab-watchdog.conf` | `644` | [24](../docs/runbook/24-hangs-and-watchdog.md) |
 | [sysctl/90-homelab-panic.conf](sysctl/90-homelab-panic.conf) | `/etc/sysctl.d/90-homelab-panic.conf` | `644` | [24](../docs/runbook/24-hangs-and-watchdog.md) |
-| [udev/50-homelab-xhci-no-runtime-pm.rules](udev/50-homelab-xhci-no-runtime-pm.rules) | `/etc/udev/rules.d/50-homelab-xhci-no-runtime-pm.rules` | `644` | [24](../docs/runbook/24-hangs-and-watchdog.md) |
+| [udev/90-homelab-xhci-no-runtime-pm.rules](udev/90-homelab-xhci-no-runtime-pm.rules) | `/etc/udev/rules.d/90-homelab-xhci-no-runtime-pm.rules` | `644` | [24](../docs/runbook/24-hangs-and-watchdog.md) |
+| [systemd/homelab-disk-health.service](systemd/homelab-disk-health.service), [.timer](systemd/homelab-disk-health.timer) | `/etc/systemd/system/` | `644` | [25](../docs/runbook/25-disk-health.md) |
+| [systemd/homelab-offsite.service](systemd/homelab-offsite.service), [.timer](systemd/homelab-offsite.timer) | `/etc/systemd/system/` | `644` | [26](../docs/runbook/26-second-backup.md) |
+| [systemd/homelab-offsite-restore-test.service](systemd/homelab-offsite-restore-test.service), [.timer](systemd/homelab-offsite-restore-test.timer) | `/etc/systemd/system/` | `644` | [26](../docs/runbook/26-second-backup.md) |
 | [upower/critical-power.txt](upower/critical-power.txt) | four values in `/etc/UPower/UPower.conf` | `644` | [23](../docs/runbook/23-power-cuts.md) |
 
 Copy them with an editor (`sudo nano <destination>`), not by pasting long

@@ -1,8 +1,9 @@
 # 0044 — Hangs: a hardware watchdog, a reboot on panic, and an alert after an unclean boot
 
-**Status:** in force (2026-12-18); installed, systemd feeds the watchdog; the
-reset test still to do
-([runbook page 24](../runbook/24-hangs-and-watchdog.md)).
+**Status:** in force (2026-12-18), corrected 2026-12-21. The panic's log, the
+unclean-boot metric and systemd feeding the watchdog were seen working.
+**That the watchdog resets this machine is not proven**, and the reboot on
+panic is not tested yet ([runbook page 24](../runbook/24-hangs-and-watchdog.md)).
 
 **Context.** On 2026-12-05 the server froze and stayed frozen for almost
 four days, until someone pressed the power button: the journal of that boot
@@ -53,3 +54,18 @@ If a fault resets the machine repeatedly, the "unclean restart" alert fires
 once a day and the heartbeat flaps; the fix is then the cause, not the
 watchdog. A false reset needs PID 1 to stall for a minute, which a busy but
 working machine does not do.
+
+**First test, 2026-12-18.** With `kernel.panic = 0` the kernel was crashed
+while systemd held the watchdog. The next boot began **30 minutes** later, not
+the expected 1-2: either somebody pressed the power button or the chipset did
+not reset the machine. Others report the same watchdog (iTCO version 6, Alder
+Lake) armed and never resetting
+([EFI Boot Guard list](https://groups.google.com/g/efibootguard-dev/c/PL0Yaz4ugrk/m/1jsbrb8RAwAJ),
+read 2026-12-21). Until a timed test passes, count on the reboot on panic
+and lockup for the hangs the kernel can notice, and on nothing for the rest.
+
+After that boot the watchdog was **off** for three days and nothing said so:
+the unit had a condition on a device that appears 0.2 s later. The condition
+is gone, and the health timer now exports `homelab_watchdog_active`, read from
+the device itself, with an alert
+([0046](0046-protections-checked-by-effect-and-disk-health.md)).
