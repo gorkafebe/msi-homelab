@@ -50,7 +50,7 @@ it lasts, and a message when it is resolved.
 | Backup failed | the last nightly backup failed | [page 15](15-backups.md) |
 | Backup too old | no success for 26 h, or none ever | one missed night plus margin |
 | Restore test failing | the last test failed, or none passed for 35 days | monthly test plus margin |
-| Watchdog not active | nothing holds the hardware watchdog for 10 min | a hang would not reset the server ([page 24](24-hangs-and-watchdog.md)) |
+| Watchdog not active | nothing holds the software watchdog, or a panic would not reboot, for 10 min | a hung system would stay hung ([page 24](24-hangs-and-watchdog.md)) |
 | USB power management on | the controller may suspend for 10 min | that is when it died ([page 24](24-hangs-and-watchdog.md)) |
 | Unit failed | any systemd unit in the failed state for 5 min | names the unit; also the system's own |
 | Disk (4 rules) | the drive reports a problem, new data errors, wear above 80 %, or not read for 3 h | [page 25](25-disk-health.md) |

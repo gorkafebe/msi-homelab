@@ -11,6 +11,9 @@
 #    - InfluxDB (Garmin module, only if running): `influxd backup -portable`;
 #    - each container in PG_DUMP_CONTAINERS: `pg_dump` (custom format,
 #      uncompressed so restic can deduplicate and compress it);
+#    - each Docker volume in EXTRA_VOLUMES (files of other apps), copied
+#      read-only AFTER the dumps: a file uploaded in between is then only an
+#      extra file, never a row whose file is missing;
 #    - each folder in EXTRA_DIRS, copied as it is (for example the password
 #      store, already encrypted).
 #    Not copied: textfile-gen (a tmpfs rebuilt in seconds) and the Garmin
@@ -130,6 +133,17 @@ if [ -n "$PG_DUMP_CONTAINERS" ]; then
     log "PostgreSQL: pg_dump of $c"
     docker exec "$c" sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc -Z0' >"$STAGING_DIR/postgres/$c.dump"
     [ -s "$STAGING_DIR/postgres/$c.dump" ] || die "empty dump from $c"
+  done
+fi
+
+# --- Volumes of other apps (EXTRA_VOLUMES) ----------------------------------
+if [ -n "$EXTRA_VOLUMES" ]; then
+  mkdir -p "$STAGING_DIR/volumes"
+  for v in $EXTRA_VOLUMES; do
+    # docker run would create a missing volume, and back up nothing.
+    docker volume inspect "$v" >/dev/null 2>&1 || die "EXTRA_VOLUMES: no volume named $v"
+    log "volume: $v"
+    copy_volume "$v" "$v" || die "EXTRA_VOLUMES: could not copy $v"
   done
 fi
 

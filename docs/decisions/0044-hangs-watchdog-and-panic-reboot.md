@@ -1,9 +1,9 @@
 # 0044 — Hangs: a hardware watchdog, a reboot on panic, and an alert after an unclean boot
 
-**Status:** in force (2026-12-18), corrected 2026-12-21. The panic's log, the
-unclean-boot metric and systemd feeding the watchdog were seen working.
-**That the watchdog resets this machine is not proven**, and the reboot on
-panic is not tested yet ([runbook page 24](../runbook/24-hangs-and-watchdog.md)).
+**Status:** in force (2026-12-18), except the hardware watchdog: **it does not
+reset this laptop** (timed test, 2026-12-21) and is replaced by the software one
+in [0048](0048-software-watchdog.md). The reboot on panic was tested the same
+day: back in 40 s ([runbook page 24](../runbook/24-hangs-and-watchdog.md)).
 
 **Context.** On 2026-12-05 the server froze and stayed frozen for almost
 four days, until someone pressed the power button: the journal of that boot
@@ -61,8 +61,8 @@ the expected 1-2: either somebody pressed the power button or the chipset did
 not reset the machine. Others report the same watchdog (iTCO version 6, Alder
 Lake) armed and never resetting
 ([EFI Boot Guard list](https://groups.google.com/g/efibootguard-dev/c/PL0Yaz4ugrk/m/1jsbrb8RAwAJ),
-read 2026-12-21). Until a timed test passes, count on the reboot on panic
-and lockup for the hangs the kernel can notice, and on nothing for the rest.
+read 2026-12-21). The timed test of 2026-12-21 settled it: no reset
+([0048](0048-software-watchdog.md)).
 
 After that boot the watchdog was **off** for three days and nothing said so:
 the unit had a condition on a device that appears 0.2 s later. The condition

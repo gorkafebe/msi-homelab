@@ -5,7 +5,9 @@
 #   scripts/host-health.sh
 #
 # Protections are checked by their EFFECT, not by their files: on 2026-12-18
-# the watchdog and the USB rule were installed, enabled and not working.
+# the watchdog and the USB rule were installed, enabled and not working. Nor is
+# a watchdog that is "active" enough: the chipset's (iTCO_wdt) was, and never
+# reset this laptop (decision 0048), so only the one that was tested counts.
 #
 # Writes to the textfile folder:
 #   boot.prom   homelab_previous_boot_clean      1 if the previous boot ended
@@ -13,7 +15,7 @@
 #                 reset, a flat battery); absent without a previous boot
 #               homelab_kernel_xhci_died         "HC died" lines in this boot
 #   host.prom   homelab_watchdog_active          1 while a program (systemd)
-#                 holds the hardware watchdog, 0 if not
+#                 holds the software watchdog and a panic reboots, 0 if not
 #               homelab_xhci_runtime_pm_off      1 if every USB controller is
 #                 kept out of runtime suspend; absent without a controller
 #               homelab_systemd_failed_units     how many units have failed
@@ -21,12 +23,14 @@
 #   disk.prom   see scripts/disk-health.py; only with its service installed
 #               (runbook page 25)
 #
-# SYSFS, SMART_JSON and TEXTFILE_DIR can be set for the tests.
+# SYSFS, PROCFS, WATCHDOG_IDENTITY, SMART_JSON and TEXTFILE_DIR can be set for the tests.
 set -eu
 
 root=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
 TEXTFILE_DIR="${TEXTFILE_DIR:-$root/stacks/monitoring/textfile}"
 SYSFS="${SYSFS:-/sys}"
+PROCFS="${PROCFS:-/proc}"
+WATCHDOG_IDENTITY="${WATCHDOG_IDENTITY:-Software Watchdog}"
 SMART_JSON="${SMART_JSON:-/run/homelab-smart/disk.json}"
 
 trap 'rm -f "$TEXTFILE_DIR"/.*.prom.tmp."$$"' EXIT
@@ -54,9 +58,12 @@ died=$(journalctl -k -b -q --no-pager -o cat -g 'HC died' 2>/dev/null | wc -l)
 
 # --- protections, by their effect; failed units --------------------------------
 watchdog=0
-for f in "$SYSFS"/class/watchdog/watchdog*/state; do
-  [ "$(cat "$f" 2>/dev/null)" = active ] && watchdog=1
+for d in "$SYSFS"/class/watchdog/watchdog*; do
+  [ "$(cat "$d/identity" 2>/dev/null)" = "$WATCHDOG_IDENTITY" ] || continue
+  [ "$(cat "$d/state" 2>/dev/null)" = active ] && watchdog=1
 done
+# It ends in a panic, which only reboots if kernel.panic is above 0.
+[ "$(cat "$PROCFS/sys/kernel/panic" 2>/dev/null || echo 0)" -gt 0 ] || watchdog=0
 
 xhci=""
 for d in "$SYSFS"/bus/pci/devices/*; do
@@ -66,7 +73,7 @@ done
 
 units=$(systemctl --failed --no-legend --plain | awk 'NF { print $1 }')
 {
-  gauge homelab_watchdog_active "1 while a program holds the hardware watchdog, 0 if nothing does." "$watchdog"
+  gauge homelab_watchdog_active "1 while a program holds the software watchdog and a panic reboots, 0 if not." "$watchdog"
   [ -z "$xhci" ] || gauge homelab_xhci_runtime_pm_off "1 if every USB controller is kept out of runtime suspend." "$xhci"
   gauge homelab_systemd_failed_units "Number of systemd units in the failed state." "$(printf '%s' "$units" | grep -c . || true)"
   if [ -n "$units" ]; then

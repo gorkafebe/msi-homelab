@@ -84,8 +84,9 @@ test: ## Offline tests: price fetcher, init-env.sh, host scripts (temporary fold
 	@scripts/test-init-env.sh
 	@scripts/test-host-scripts.sh
 
-backup-test: ## Second backup repository with throwaway repositories (no network)
+backup-test: ## Second backup repository and volume copies, with throwaway data (no network)
 	@scripts/test-backup-offsite.sh
+	@scripts/test-backup-volumes.sh
 
 grafana-test: ## Alert rules and server dashboard in a throwaway Grafana (no network)
 	@scripts/test-grafana.sh

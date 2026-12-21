@@ -46,9 +46,11 @@ sys="$work/sys"; tf="$work/tf"
 mkdir -p "$tf" "$sys/class/watchdog/watchdog0" "$sys/bus/pci/devices/usb/power" "$sys/bus/pci/devices/other/power"
 echo 0x0c0330 >"$sys/bus/pci/devices/usb/class"; echo 0x030000 >"$sys/bus/pci/devices/other/class"
 echo auto >"$sys/bus/pci/devices/other/power/control"
-health() { SYSFS="$sys" TEXTFILE_DIR="$tf" SMART_JSON="$work/smart.json" "$root/scripts/host-health.sh"; }
+proc="$work/proc"; mkdir -p "$proc/sys/kernel"; echo 10 >"$proc/sys/kernel/panic"
+health() { SYSFS="$sys" PROCFS="$proc" TEXTFILE_DIR="$tf" SMART_JSON="$work/smart.json" "$root/scripts/host-health.sh"; }
 
 echo "Journal stopped" >"$STUB/last"; : >"$STUB/died"; : >"$STUB/failed"
+echo "Software Watchdog" >"$sys/class/watchdog/watchdog0/identity"
 echo active >"$sys/class/watchdog/watchdog0/state"; echo on >"$sys/bus/pci/devices/usb/power/control"
 health
 has "healthy: clean boot" "$tf/boot.prom" "homelab_previous_boot_clean 1"
@@ -57,6 +59,13 @@ has "healthy: watchdog held" "$tf/host.prom" "homelab_watchdog_active 1"
 has "healthy: USB power management off" "$tf/host.prom" "homelab_xhci_runtime_pm_off 1"
 has "healthy: no failed unit" "$tf/host.prom" "homelab_systemd_failed_units 0"
 if [ -e "$tf/disk.prom" ]; then echo "FAIL disk.prom exists"; fails=$((fails + 1)); else echo "PASS no disk metrics without the service"; fi
+
+echo 0 >"$proc/sys/kernel/panic"; health
+has "a panic would not reboot: watchdog does not count" "$tf/host.prom" "homelab_watchdog_active 0"
+echo 10 >"$proc/sys/kernel/panic"; echo inactive >"$sys/class/watchdog/watchdog0/state"; health
+has "nobody holds the watchdog" "$tf/host.prom" "homelab_watchdog_active 0"
+echo active >"$sys/class/watchdog/watchdog0/state"; echo iTCO_wdt >"$sys/class/watchdog/watchdog0/identity"; health
+has "the chipset's watchdog does not count" "$tf/host.prom" "homelab_watchdog_active 0"
 
 echo "some last line" >"$STUB/last"; echo "HC died; cleaning up" >"$STUB/died"
 printf '%s\n' 'a.service loaded failed failed A' 'dev-x\x2dy.mount loaded failed failed B' >"$STUB/failed"
@@ -88,7 +97,7 @@ done
 # --- the heartbeat of container-health.sh --------------------------------------------
 mkdir -p "$HOME/.config/homelab"
 echo 'HEARTBEAT_URL="http://ping.invalid/x"' >"$HOME/.config/homelab/health.conf"
-beat() { : >"$CALLS"; SYSFS="$sys" TEXTFILE_DIR="$tf" SMART_JSON=/nonexistent "$root/scripts/container-health.sh" 2>/dev/null; }
+beat() { : >"$CALLS"; SYSFS="$sys" PROCFS="$proc" TEXTFILE_DIR="$tf" SMART_JSON=/nonexistent "$root/scripts/container-health.sh" 2>/dev/null; }
 beat; has "heartbeat: sent when healthy" "$CALLS" "curl http://ping.invalid/x"
 for u in http://127.0.0.1:9090/-/healthy http://127.0.0.1:3000/api/health; do
   echo "$u" >"$STUB/down"; beat; hasnt "heartbeat: silent when $u fails" "$CALLS" "ping.invalid"

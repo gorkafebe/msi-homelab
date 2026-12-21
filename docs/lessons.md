@@ -38,7 +38,7 @@ read `journalctl -b -1 | tail -n 50` after the reboot. Open.
 with no shutdown. The outside heartbeat reported "down" on the phone as designed,
 but nothing could end the hang until the power button was pressed four days later. The controller had died in every boot since 2026-12-02, stuck while
 waking from runtime suspend. **Cause of the freeze:** not proven. **What changed:**
-a hardware watchdog and a reboot on panic, so a hang ends by itself; an alert after
+a watchdog and a reboot on panic, so a hang ends by itself; an alert after
 any unclean boot; the controller kept out of runtime suspend
 ([decisions 0044](decisions/0044-hangs-watchdog-and-panic-reboot.md),
 [0045](decisions/0045-usb-controller-without-runtime-suspend.md),
@@ -55,6 +55,15 @@ was overwritten by Ubuntu's `60-autosuspend.rules`. **Fix:** no condition, and `
 **Lesson:** loading something by hand does not test the boot; check the effect (the device's
 state, the value in `/sys`) after a real reboot, and turn that check into a metric with an
 alert ([decision 0046](decisions/0046-protections-checked-by-effect-and-disk-health.md)).
+
+### The watchdog was armed, and did nothing
+*Source: 2026-12-21.* With systemd feeding the chipset's watchdog and every check
+green, a crashed kernel stayed frozen until the power button was pressed. The reboot
+on panic, tested next, brought the server back in 40 s. **Fix:** the software watchdog,
+which ends in that same panic ([decision 0048](decisions/0048-software-watchdog.md)); a
+total hardware freeze still needs a person. **Lesson:** "active" is not "works": a
+protection counts after the failure it is for has been caused on purpose, with a
+stopwatch. A virtual machine with the same kernel tries it without a trip to the server.
 
 ### The time zone changed, but /etc/timezone did not
 *Source: P-17, P-40.* The server ran on UTC (times one hour off); after changing it,

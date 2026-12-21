@@ -33,6 +33,7 @@ load_conf() {
   INFLUXDB_RPC_PORT=8088
   PG_DUMP_CONTAINERS=""
   EXTRA_DIRS=""
+  EXTRA_VOLUMES=""
   OFFSITE_REPOSITORY=""
   OFFSITE_CREDENTIALS_FILE=""
   OFFSITE_KEEP="$RESTIC_KEEP"
@@ -79,6 +80,29 @@ offsite_ready() {
   case "$OFFSITE_REPOSITORY" in
     /*) [ -f "$OFFSITE_REPOSITORY/config" ] || die "no repository in $OFFSITE_REPOSITORY (disk not mounted, or run scripts/backup-offsite.sh --init)" ;;
   esac
+}
+
+# copy_volume <volume or absolute path> <name>: a copy in $STAGING_DIR/volumes/
+# that you can read (the files belong to the app's own user). The original
+# owner and mode of each file are kept in <name>.owners, for a restore. The
+# app keeps running: a file that disappears while it is copied gets one retry.
+copy_volume() {
+  docker run --rm --network none -v "$1:/v:ro" -v "$STAGING_DIR/volumes:/out" "$BUSYBOX_IMAGE" sh -euc '
+    cp -a /v "/out/$1" || { rm -rf "/out/$1"; sleep 5; cp -a /v "/out/$1"; }
+    cd "/out/$1"; find . -exec stat -c "%u:%g %a %n" {} + >"/out/$1.owners"
+    chown -hR "$2" "/out/$1" "/out/$1.owners"; chmod -R u+rwX "/out/$1"' _ "$2" "$(id -u):$(id -g)"
+}
+
+# check_volumes <folder>: every copied volume is there, not empty, and has as
+# many files and folders as when it was copied.
+check_volumes() {
+  for list in "$1"/*.owners; do
+    v=${list%.owners}
+    n=$(find "$v" -type f 2>/dev/null | wc -l)
+    [ "$n" -gt 0 ] || { log "volume $(basename "$v"): missing or empty"; return 1; }
+    [ "$(find "$v" | wc -l)" -eq "$(wc -l <"$list")" ] || { log "volume $(basename "$v"): files are missing"; return 1; }
+    log "volume $(basename "$v"): $n file(s)"
+  done
 }
 
 # write_prom <file name>: stdin -> $TEXTFILE_DIR/<name>, atomically (the

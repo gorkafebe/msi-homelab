@@ -33,6 +33,11 @@
 # (space-separated names). Each must have POSTGRES_USER and POSTGRES_DB set.
 #PG_DUMP_CONTAINERS="myapp-db-1"
 
+# Docker volumes with the files of other apps, copied read-only while the app
+# runs, after the databases (space-separated full names, as in
+# `docker volume ls`). Not for the volume of a database: use pg_dump above.
+#EXTRA_VOLUMES="myapp_media"
+
 # Folders of your user copied as they are (space-separated absolute paths,
 # readable by you; their names must differ). For example the password store
 # (runbook page 17), already encrypted with GPG:

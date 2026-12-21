@@ -11,5 +11,9 @@ modules:
       # Only a 2xx answer counts as "up".
       valid_status_codes: []
       preferred_ip_protocol: ip4
+      # An app with a certificate of its own private CA (https://localhost:port):
+      # not verified, because the request never leaves this machine.
+      tls_config:
+        insecure_skip_verify: true
       # The app is on this same machine; never follow a redirect elsewhere.
       no_follow_redirects: true

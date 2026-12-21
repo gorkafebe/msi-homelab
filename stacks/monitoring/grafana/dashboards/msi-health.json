@@ -6684,7 +6684,7 @@
       "type": "stat",
       "id": 159,
       "title": "Watchdog",
-      "description": "1 while systemd holds the hardware watchdog (runbook page 24).",
+      "description": "1 while systemd holds the software watchdog and a panic reboots (runbook page 24).",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"

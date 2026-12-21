@@ -49,7 +49,7 @@ Dates refer to the original setup in November 2026 (Ubuntu Server 24.04.5 LTS).
 | 21 | [The weekly plan: homelab-plan](21-weekly-plan.md) | done but not verified (installed 2026-12-01; the Sunday timer has not run yet) |
 | 22 | [The training agent's energy and cost](22-agent-energy.md) | planned on the server |
 | 23 | [Power cuts: a clean power-off, and an alert from outside](23-power-cuts.md) | verified with the charger unplugged (2026-12-02) |
-| 24 | [Hangs: the hardware watchdog, reboot on panic, and the USB controller](24-hangs-and-watchdog.md) | partly working (2026-12-21); watchdog reset not proven |
+| 24 | [Hangs: the watchdog, reboot on panic, and the USB controller](24-hangs-and-watchdog.md) | partly verified (2026-12-21); software watchdog to install |
 | 25 | [Disk health](25-disk-health.md) | planned |
 | 26 | [A second backup repository, off this disk](26-second-backup.md) | planned (scripts tested) |
 

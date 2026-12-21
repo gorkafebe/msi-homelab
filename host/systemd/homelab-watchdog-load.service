@@ -1,24 +1,26 @@
 # /etc/systemd/system/homelab-watchdog-load.service
 #
-# Loads the Intel TCO hardware watchdog driver early at boot (decision 0044,
-# runbook page 24). Ubuntu's kernel packages blacklist every watchdog driver
+# Loads the kernel's software watchdog early at boot (decision 0048, runbook
+# page 24). The chipset's own watchdog (iTCO_wdt) was tried first and does not
+# reset this laptop. Ubuntu's kernel packages blacklist every watchdog driver
 # (/lib/modprobe.d/blacklist_linux_*.conf), and systemd-modules-load honours
 # that blacklist, so /etc/modules-load.d cannot load it. modprobe given a
 # module NAME ignores the blacklist. systemd itself then opens /dev/watchdog0
 # because of RuntimeWatchdogSec (host/systemd/50-homelab-watchdog.conf).
 #
-# No condition on the device: it appears a moment later, when the SMBus driver
-# (i2c_i801) loads. A driver loaded first simply waits for its device; a
-# ConditionPathExists here made systemd skip the unit at boot (2026-12-18).
+# soft_panic=1: when nobody feeds it, panic instead of a plain reboot. The
+# panic's log is kept (pstore) and kernel.panic = 10 reboots 10 s later
+# (host/sysctl/90-homelab-panic.conf): without that setting the machine would
+# stay stopped.
 #
 # Loading the driver alone starts nothing: the timer only runs once a
 # program opens the device.
 #
 # Install:  sudo systemctl daemon-reload && sudo systemctl enable homelab-watchdog-load.service
-# Check:    wdctl   (after a reboot: "Device: /dev/watchdog0", "Timeout: 60 seconds")
+# Check:    cat /sys/class/watchdog/watchdog0/{identity,state}   ("Software Watchdog", "active")
 # Undo:     sudo systemctl disable homelab-watchdog-load.service && sudo rm <this file>
 [Unit]
-Description=Load the hardware watchdog driver (iTCO_wdt)
+Description=Load the software watchdog (softdog)
 DefaultDependencies=no
 After=systemd-modules-load.service
 Before=sysinit.target
@@ -26,7 +28,7 @@ Before=sysinit.target
 [Service]
 Type=oneshot
 RemainAfterExit=yes
-ExecStart=/sbin/modprobe iTCO_wdt
+ExecStart=/sbin/modprobe softdog soft_panic=1
 
 [Install]
 WantedBy=sysinit.target

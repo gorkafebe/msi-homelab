@@ -14,6 +14,8 @@
 #    - Grafana: SQLite integrity_check on the restored database;
 #    - each PostgreSQL dump: restored into a throwaway PostGIS (tmpfs), and it
 #      must contain at least one table;
+#    - each volume in EXTRA_VOLUMES: not empty, and as many files as were
+#      copied;
 #    - each folder in EXTRA_DIRS: not empty, and `git fsck` for a repository;
 #    - InfluxDB (if present): restored into a throwaway InfluxDB (tmpfs), and
 #      its databases must appear.
@@ -130,6 +132,11 @@ if [ -d "$data/postgres" ]; then
     [ "$tables" -gt 0 ] || die "PostgreSQL: $(basename "$f") restored with no tables"
     log "PostgreSQL: $(basename "$f") restored, $tables table(s)"
   done
+fi
+
+# --- Volumes (EXTRA_VOLUMES) -----------------------------------------------
+if [ -d "$data/volumes" ]; then
+  check_volumes "$data/volumes" || die "volumes: see above"
 fi
 
 # --- Folders (EXTRA_DIRS) --------------------------------------------------

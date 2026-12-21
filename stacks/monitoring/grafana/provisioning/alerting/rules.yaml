@@ -376,16 +376,16 @@ groups:
             model: {refId: C, type: threshold, expression: A, conditions: [{evaluator: {type: gt, params: [0]}}]}
 
       # Protections are checked by their effect: installed files are not enough
-      # (decision 0044).
+      # (decisions 0046 and 0048).
       - uid: watchdog-inactive
-        title: The hardware watchdog is not active
+        title: The watchdog is not active
         condition: C
         for: 10m
         noDataState: OK
         execErrState: Error
         labels: {severity: critical}
         annotations:
-          summary: 'No program holds the hardware watchdog: a hang would not reset the server (runbook page 24).'
+          summary: 'The software watchdog is off or a panic would not reboot: a hung system would stay hung (runbook page 24).'
         data:
           - refId: A
             relativeTimeRange: {from: 300, to: 0}
