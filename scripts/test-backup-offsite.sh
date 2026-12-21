@@ -2,6 +2,9 @@
 # Test of scripts/backup-offsite.sh with two throwaway restic repositories and
 # invented files (run by `make backup-test` and CI). Needs Docker; restic runs
 # without network, as for any local repository. Never reads the real settings.
+#
+# ok() and ko() always succeed, so "test && ok || ko" is a safe if/else here.
+# shellcheck disable=SC2015
 set -eu
 
 root=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
@@ -28,7 +31,7 @@ line() { grep -q -x -F -e "$1" "$work/tf/offsite.prom"; }
 snapshots() { restic_run -- snapshots --json | tr ',' '\n' | grep -c '"short_id"' || true; }
 
 # shellcheck disable=SC2034  # read by backup-lib.sh
-NAME=test
+NAME="test"
 # shellcheck source=scripts/backup-lib.sh
 . "$root/scripts/backup-lib.sh"
 load_conf
