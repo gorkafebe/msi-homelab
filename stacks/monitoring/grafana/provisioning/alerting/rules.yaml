@@ -375,6 +375,142 @@ groups:
             datasourceUid: __expr__
             model: {refId: C, type: threshold, expression: A, conditions: [{evaluator: {type: gt, params: [0]}}]}
 
+      # Protections are checked by their effect: installed files are not enough
+      # (decision 0044).
+      - uid: watchdog-inactive
+        title: The hardware watchdog is not active
+        condition: C
+        for: 10m
+        noDataState: OK
+        execErrState: Error
+        labels: {severity: critical}
+        annotations:
+          summary: 'No program holds the hardware watchdog: a hang would not reset the server (runbook page 24).'
+        data:
+          - refId: A
+            relativeTimeRange: {from: 300, to: 0}
+            datasourceUid: prometheus
+            model: {refId: A, instant: true, expr: 'min(homelab_watchdog_active)'}
+          - refId: C
+            datasourceUid: __expr__
+            model: {refId: C, type: threshold, expression: A, conditions: [{evaluator: {type: lt, params: [1]}}]}
+
+      - uid: usb-runtime-pm
+        title: USB controller power management is on
+        condition: C
+        for: 10m
+        noDataState: OK
+        execErrState: Error
+        labels: {severity: warning}
+        annotations:
+          summary: 'The USB controller may suspend itself again, which is when it died (runbook page 24).'
+        data:
+          - refId: A
+            relativeTimeRange: {from: 300, to: 0}
+            datasourceUid: prometheus
+            model: {refId: A, instant: true, expr: 'min(homelab_xhci_runtime_pm_off)'}
+          - refId: C
+            datasourceUid: __expr__
+            model: {refId: C, type: threshold, expression: A, conditions: [{evaluator: {type: lt, params: [1]}}]}
+
+      - uid: unit-failed
+        title: A systemd unit has failed
+        condition: C
+        for: 5m
+        noDataState: OK
+        execErrState: Error
+        labels: {severity: warning}
+        annotations:
+          summary: 'Unit {{ $labels.unit }} is in the failed state (systemctl status, journalctl -u).'
+        data:
+          - refId: A
+            relativeTimeRange: {from: 300, to: 0}
+            datasourceUid: prometheus
+            model: {refId: A, instant: true, expr: 'homelab_systemd_unit_failed'}
+          - refId: C
+            datasourceUid: __expr__
+            model: {refId: C, type: threshold, expression: A, conditions: [{evaluator: {type: gt, params: [0]}}]}
+
+      # Disk health: only with homelab-disk-health.timer (runbook page 25).
+      - uid: disk-unhealthy
+        title: The disk reports a problem
+        condition: C
+        for: 10m
+        noDataState: OK
+        execErrState: Error
+        labels: {severity: critical}
+        annotations:
+          summary: 'The NVMe drive does not report itself healthy, or cannot be read: check the backups now (runbook page 25).'
+        data:
+          - refId: A
+            relativeTimeRange: {from: 300, to: 0}
+            datasourceUid: prometheus
+            model: {refId: A, instant: true, expr: 'min(homelab_disk_smart_ok)'}
+          - refId: C
+            datasourceUid: __expr__
+            model: {refId: C, type: threshold, expression: A, conditions: [{evaluator: {type: lt, params: [1]}}]}
+
+      - uid: disk-media-errors
+        title: New data errors on the disk
+        condition: C
+        for: 0s
+        noDataState: OK
+        execErrState: Error
+        labels: {severity: critical}
+        annotations:
+          summary: >-
+            {{ printf "%.0f" $values.A.Value }} new unrecovered data error(s) on the NVMe drive in 24
+            hours: check the backups now (runbook page 25).
+        data:
+          - refId: A
+            relativeTimeRange: {from: 300, to: 0}
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              expr: >-
+                max(max_over_time(homelab_disk_media_errors[24h])
+                - min_over_time(homelab_disk_media_errors[24h]))
+          - refId: C
+            datasourceUid: __expr__
+            model: {refId: C, type: threshold, expression: A, conditions: [{evaluator: {type: gt, params: [0]}}]}
+
+      - uid: disk-worn
+        title: Disk rated endurance above 80 %
+        condition: C
+        for: 1h
+        noDataState: OK
+        execErrState: Error
+        labels: {severity: warning}
+        annotations:
+          summary: 'The NVMe drive has used {{ printf "%.0f" $values.A.Value }} % of its rated endurance: plan its replacement.'
+        data:
+          - refId: A
+            relativeTimeRange: {from: 300, to: 0}
+            datasourceUid: prometheus
+            model: {refId: A, instant: true, expr: 'max(homelab_disk_wear_percent)'}
+          - refId: C
+            datasourceUid: __expr__
+            model: {refId: C, type: threshold, expression: A, conditions: [{evaluator: {type: gt, params: [80]}}]}
+
+      - uid: disk-health-stale
+        title: Disk health not read for 3 hours
+        condition: C
+        for: 5m
+        noDataState: OK
+        execErrState: Error
+        labels: {severity: warning}
+        annotations:
+          summary: 'The disk health was last read {{ printf "%.0f" $values.A.Value }} minutes ago (homelab-disk-health.timer).'
+        data:
+          - refId: A
+            relativeTimeRange: {from: 300, to: 0}
+            datasourceUid: prometheus
+            model: {refId: A, instant: true, expr: '(time() - max(homelab_disk_read_timestamp_seconds)) / 60'}
+          - refId: C
+            datasourceUid: __expr__
+            model: {refId: C, type: threshold, expression: A, conditions: [{evaluator: {type: gt, params: [180]}}]}
+
   - orgId: 1
     name: backups
     folder: Alerts
@@ -436,6 +572,69 @@ groups:
               expr: >-
                 ((time() - max(homelab_restore_test_last_success_timestamp_seconds)) / 86400) +
                 999 * (1 - min(homelab_restore_test_last_result))
+          - refId: C
+            datasourceUid: __expr__
+            model: {refId: C, type: threshold, expression: A, conditions: [{evaluator: {type: gt, params: [35]}}]}
+
+      # The second repository: no data, no alert, until it is set up (runbook
+      # page 26).
+      - uid: offsite-failed
+        title: Copy to the second backup repository failed
+        condition: C
+        for: 0s
+        noDataState: OK
+        execErrState: Error
+        labels: {severity: critical}
+        annotations:
+          summary: 'The last copy of the backup to the second repository failed (journalctl -u homelab-offsite.service).'
+        data:
+          - refId: A
+            relativeTimeRange: {from: 300, to: 0}
+            datasourceUid: prometheus
+            model: {refId: A, instant: true, expr: 'min(homelab_offsite_last_result)'}
+          - refId: C
+            datasourceUid: __expr__
+            model: {refId: C, type: threshold, expression: A, conditions: [{evaluator: {type: lt, params: [1]}}]}
+
+      - uid: offsite-too-old
+        title: No copy to the second repository for 50 hours
+        condition: C
+        for: 0s
+        noDataState: OK
+        execErrState: Error
+        labels: {severity: critical}
+        annotations:
+          summary: 'The last good copy of the backup to the second repository is more than 50 hours old.'
+        data:
+          - refId: A
+            relativeTimeRange: {from: 300, to: 0}
+            datasourceUid: prometheus
+            model: {refId: A, instant: true, expr: '(time() - max(homelab_offsite_last_success_timestamp_seconds)) / 3600'}
+          - refId: C
+            datasourceUid: __expr__
+            model: {refId: C, type: threshold, expression: A, conditions: [{evaluator: {type: gt, params: [50]}}]}
+
+      - uid: offsite-restore-test
+        title: Restore test of the second repository failed or older than 35 days
+        condition: C
+        for: 0s
+        noDataState: OK
+        execErrState: Error
+        labels: {severity: critical}
+        annotations:
+          summary: >-
+            The restore test of the second backup repository failed or has not passed for 35 days
+            (journalctl -u homelab-offsite-restore-test.service).
+        data:
+          - refId: A
+            relativeTimeRange: {from: 300, to: 0}
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              expr: >-
+                (1 - min(homelab_offsite_restore_test_last_result)) * 1000
+                + (time() - max(homelab_offsite_restore_test_last_run_timestamp_seconds)) / 86400
           - refId: C
             datasourceUid: __expr__
             model: {refId: C, type: threshold, expression: A, conditions: [{evaluator: {type: gt, params: [35]}}]}

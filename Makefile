@@ -25,7 +25,7 @@ FORBIDDEN_PROJECTS := msi-monitor $(shell grep -v '^\#' scripts/forbidden-projec
 SHELLCHECK_IMAGE := koalaman/shellcheck:v0.11.0@sha256:61862eba1fcf09a484ebcc6feea46f1782532571a34ed51fedf90dd25f925a8d
 YAMLLINT_IMAGE := pipelinecomponents/yamllint:0.35.27@sha256:f7f7b4f8824839e33690a880dbe20944128b0dc9c55522a0b92a29b3a905cecf
 
-.PHONY: help guard env lint audit config test garmin-build garmin-test coach-test demo demo-down
+.PHONY: help guard env lint audit config test backup-test grafana-test garmin-build garmin-test coach-test demo demo-down
 
 # Compose files. Paths inside them are relative to stacks/monitoring/.
 MONITORING := -f stacks/monitoring/compose.yaml
@@ -77,11 +77,18 @@ config: ## Validate the Compose files with .env.example (starts nothing)
 	@$(CHECK) $(DEMO) config -q && echo "demo ok"
 	@python3 -I scripts/vendor-dashboard.py --check
 
-test: ## Offline tests: price fetcher, init-env.sh (temporary folder only)
+test: ## Offline tests: price fetcher, init-env.sh, host scripts (temporary folders only)
 	@docker run --rm --network none --read-only --tmpfs /tmp -e PYTHONDONTWRITEBYTECODE=1 \
 	  -v "$(CURDIR)/stacks/monitoring/price-fetch:/app:ro" -w /app $(PYTHON_IMAGE) \
 	  python3 -m unittest -q test_fetch_price
 	@scripts/test-init-env.sh
+	@scripts/test-host-scripts.sh
+
+backup-test: ## Second backup repository with throwaway repositories (no network)
+	@scripts/test-backup-offsite.sh
+
+grafana-test: ## Alert rules and server dashboard in a throwaway Grafana (no network)
+	@scripts/test-grafana.sh
 
 garmin-build: ## Build the fetcher and one-shot login images (pinned sources)
 	@docker build -q -t msi-homelab/garmin-fetch:2e9ecadb stacks/garmin/fetcher
