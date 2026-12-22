@@ -1,7 +1,6 @@
 # 0046 — Protections are checked by their effect; failed units and the disk are watched
 
-**Status:** in force (2026-12-21) for the host metrics; disk health written and
-tested on invented data, not installed yet
+**Status:** in force (2026-12-21); disk health installed and verified 2026-12-22
 ([runbook page 25](../runbook/25-disk-health.md)).
 
 **Context.** The watchdog and the USB rule of [0044](0044-hangs-watchdog-and-panic-reboot.md)

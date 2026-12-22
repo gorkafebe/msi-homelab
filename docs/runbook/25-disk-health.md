@@ -1,7 +1,7 @@
 # 25 — Disk health
 
-**Status:** planned (2026-12-21): written and tested on invented data; not
-installed on the server yet.
+**Status:** verified (2026-12-22): installed on the server; the drive reads
+healthy and the metrics reach Prometheus.
 
 ## Goal
 

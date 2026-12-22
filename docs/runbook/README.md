@@ -50,7 +50,7 @@ Dates refer to the original setup in November 2026 (Ubuntu Server 24.04.5 LTS).
 | 22 | [The training agent's energy and cost](22-agent-energy.md) | planned on the server |
 | 23 | [Power cuts: a clean power-off, and an alert from outside](23-power-cuts.md) | verified with the charger unplugged (2026-12-02) |
 | 24 | [Hangs: the watchdog, reboot on panic, and the USB controller](24-hangs-and-watchdog.md) | verified (2026-12-22); USB observation until 2027-01-05 |
-| 25 | [Disk health](25-disk-health.md) | planned |
+| 25 | [Disk health](25-disk-health.md) | verified (2026-12-22) |
 | 26 | [A second backup repository, off this disk](26-second-backup.md) | planned (scripts tested) |
 
 Why each choice was made, with the alternatives: [docs/decisions/](../decisions/).
