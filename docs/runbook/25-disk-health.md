@@ -10,9 +10,10 @@ Know that the drive is wearing out or losing data before it dies
 
 ## Steps
 
-From the repository root, one command per line:
+One command per line; the first one matters, the files are named from the repository root:
 
 ```sh
+cd ~/msi-homelab
 sudo apt install --no-install-recommends smartmontools
 sudo install -m 644 host/systemd/homelab-disk-health.service /etc/systemd/system/
 sudo install -m 644 host/systemd/homelab-disk-health.timer /etc/systemd/system/

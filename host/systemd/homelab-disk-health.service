@@ -2,10 +2,15 @@
 #
 # Reads the NVMe drive's health with smartctl (package smartmontools), which
 # needs root, into /run/homelab-smart/disk.json. Root runs ONLY that system
-# binary, never a script of the repository: scripts/host-health.sh turns the
-# file into metrics as your user (decision 0046, runbook page 25).
+# binary (and the one-line shell around it), never a script of the repository:
+# scripts/host-health.sh turns the file into metrics as your user (decision 0046, runbook page 25).
 # -H -A leaves out the serial number. smartctl's exit code is a set of
-# warning bits, so it is ignored ("-"): the metrics judge the content.
+# warning bits, so it is ignored: the metrics judge the content.
+#
+# Not StandardOutput=truncate:/run/homelab-smart/...: systemd opens that file
+# before it creates the RuntimeDirectory, so the first run fails with status
+# 209 (seen 2026-12-22). The shell below writes after the folder exists, to a
+# temporary name first, so host-health.sh never reads half a file.
 #
 # Install:  sudo systemctl daemon-reload && sudo systemctl enable --now homelab-disk-health.timer
 # Undo:     sudo systemctl disable --now homelab-disk-health.timer && sudo rm <this file> <the .timer>
@@ -16,8 +21,8 @@ Description=Read the health of the NVMe drive
 Type=oneshot
 RuntimeDirectory=homelab-smart
 RuntimeDirectoryPreserve=yes
-StandardOutput=truncate:/run/homelab-smart/disk.json
-ExecStart=-/usr/sbin/smartctl --json -H -A /dev/nvme0
+UMask=0022
+ExecStart=/bin/sh -c '/usr/sbin/smartctl --json -H -A /dev/nvme0 >/run/homelab-smart/disk.json.tmp; mv -f /run/homelab-smart/disk.json.tmp /run/homelab-smart/disk.json'
 NoNewPrivileges=yes
 ProtectSystem=strict
 ProtectHome=yes
