@@ -58,5 +58,5 @@ Statuses: **in force**, **executed** (a one-off action that was done),
 | [0045](0045-usb-controller-without-runtime-suspend.md) | The USB controller without runtime suspend | in force, corrected; effect to be measured |
 | [0046](0046-protections-checked-by-effect-and-disk-health.md) | Protections are checked by their effect; failed units and the disk are watched | in force (disk health: planned) |
 | [0047](0047-second-backup-repository.md) | A second backup repository, copied from the first | ready; postponed until there is an external disk |
-| [0048](0048-software-watchdog.md) | The software watchdog, because the chipset's does not reset this laptop | to install; tested in a virtual machine |
+| [0048](0048-software-watchdog.md) | The software watchdog, because the chipset's does not reset this laptop | in force, verified on the server (back in 102 s) |
 | [0049](0049-volumes-of-other-apps-in-the-backup.md) | Files of other apps in the nightly backup, from their Docker volumes | in force |

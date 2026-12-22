@@ -1,7 +1,8 @@
 # 0048 — The software watchdog, because the chipset's does not reset this laptop
 
-**Status:** in force once installed (2026-12-21); tested in a virtual machine, not
-yet on the server ([runbook page 24](../runbook/24-hangs-and-watchdog.md)).
+**Status:** in force, **verified on the server** (2026-12-22): PID 1 killed,
+back by itself 102 s later, the panic's log saved
+([runbook page 24](../runbook/24-hangs-and-watchdog.md)).
 Replaces the hardware watchdog of [0044](0044-hangs-watchdog-and-panic-reboot.md);
 the rest of 0044 stays.
 
@@ -42,7 +43,21 @@ Intel's management firmware of business laptops); `panic_on_oops` (still no,
 **Consequences.** The last row stays open and has no software answer. It is not
 known which row the freeze of 2026-12-05 belongs to.
 
-**Tested in a virtual machine** (same kernel package and systemd, this
+**On the server, 2026-12-22.** A normal reboot came back as usual; then
+`kill -SEGV 1` at 17:23:29, the next boot at 17:25:11 (60 s of the watchdog, the
+10 s of `kernel.panic`, about 30 s of firmware and boot), a new panic log in
+pstore, nobody at the button. The day before, softdog ran for 24 hours with no
+false reset.
+
+**A normal reboot hung once** (2026-12-21 14:53, with the chipset's watchdog
+still loaded): it got past "Journal stopped" and did not come back until the
+power button, two hours later. The 13 earlier normal reboots took 30-40 s,
+and so did the one after it. Cause unknown: the log ends before the
+hang. The panic reboot, which skips the drivers' shutdown, has not hung.
+If a normal reboot hangs in the kernel again, systemd's 10-minute reboot watchdog
+now ends it through softdog; a hang in the firmware has no answer.
+
+**Tested first in a virtual machine** (same kernel package and systemd, this
 repository's files): PID 1 killed, panic after exactly 60 s, reboot 10 s later;
 a healthy system left alone for four minutes, and a normal reboot, are not
 disturbed.

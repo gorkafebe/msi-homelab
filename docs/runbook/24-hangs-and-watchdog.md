@@ -1,11 +1,10 @@
 # 24 — Hangs: the watchdog, reboot on panic, and the USB controller
 
-**Status:** partly verified (2026-12-21). On the server: the reboot on panic
-works (back in 40 s), the panic's log is saved, an unclean boot is detected, and
-the USB rule is in force after a boot. The chipset's watchdog **does not work on this laptop**
-and is replaced by the software one, tested in a virtual machine. To do on
-the server: install it (step 1), its test (step 3), two weeks of
-observation of the USB controller.
+**Status:** verified (2026-12-22): the software watchdog (back in 102 s after
+PID 1 was killed), the reboot on panic (40 s), the panic's log, the unclean-boot
+metric and the USB rule after a boot. The chipset's watchdog **does not work on
+this laptop**. To do: two weeks of observation of the USB controller, until
+2027-01-05.
 
 ## Goal
 
@@ -82,7 +81,7 @@ sudo sh -c 'sync; kill -SEGV 1'
 ```
 
 Expected: the terminal may go on answering for a minute, then the kernel panics
-and reboots 10 s later. **Do not touch the machine for 5 minutes**; it should be back
+and reboots 10 s later. 2026-12-22: back in 102 s. **Do not touch the machine for 5 minutes**; it should be back
 within about 2. If it is not, hold the power button and write it in decision 0048.
 
 ### 4. Test the reboot on panic (resets the machine)
@@ -114,6 +113,14 @@ clean shutdown"**.
   difference in decision 0045.
 
 ## If the server does not come back
+
+**First check that it is really off.** The screen goes black after a minute by
+design (`consoleblank=60`): try `ssh` or the panel. A short press of the power
+button on a running server powers it off (2026-12-22).
+
+A normal reboot hung once, after a clean shutdown (2026-12-21, see decision
+0048). If one does not come back, wait 12 minutes before the button: systemd's
+reboot watchdog should end a hang in the kernel after 10.
 
 Go to it, hold the power button, and read the previous boot's end with
 `journalctl -b -1 -n 50`. If the watchdog resets it again and again, undo

@@ -65,6 +65,12 @@ total hardware freeze still needs a person. **Lesson:** "active" is not "works":
 protection counts after the failure it is for has been caused on purpose, with a
 stopwatch. A virtual machine with the same kernel tries it without a trip to the server.
 
+### A dark screen is not a dead server
+*Source: 2026-12-22.* The server looked off (black screen, lid closed) and a short
+press of the power button powered it off; it had been running normally. The console
+blanks after a minute on purpose. **Lesson:** check with `ssh` or the panel first;
+power off with `sudo poweroff`.
+
 ### The time zone changed, but /etc/timezone did not
 *Source: P-17, P-40.* The server ran on UTC (times one hour off); after changing it,
 `/etc/localtime` was right and `/etc/timezone` still said `Etc/UTC`. To confirm
