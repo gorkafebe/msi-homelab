@@ -17,8 +17,8 @@ Why so strict (docs/GARMIN.md):
 
 Library: garminconnect 0.3.20 (pinned with hashes in requirements.txt). Its
 token file has the same path and keys as the 0.3.7 used by the fetcher; that
-compatibility is read from both versions' source code, NOT tested against
-Garmin (docs/GARMIN.md, "Token compatibility").
+compatibility is tested offline with made-up values (tests/test-token-roundtrip.sh)
+and was seen working on the server (docs/GARMIN.md, "Token compatibility").
 """
 import getpass
 import json

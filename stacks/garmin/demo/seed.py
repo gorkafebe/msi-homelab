@@ -237,29 +237,30 @@ def generate(rng, start, end, gps_step=10):
                 total_steps += s
                 yield ("StepsIntraday", t, {"StepsCount": s})
 
-        # --- daily stats (written at the end of the day) -------------------
-        t_daily = day + DAY - 60
-        if start <= t_daily < end:
+        # --- daily stats (stamped with the start of the day, as Garmin does;
+        # today's row holds the day so far) ---------------------------------
+        done = min(1.0, (end - day) / DAY)
+        if start <= day < end and done > 0.25:
             active_kcal = int(total_steps * 0.045 + (450 if active_day else 0))
-            yield ("DailyStats", t_daily, {
+            yield ("DailyStats", day, {
                 "totalSteps": total_steps, "totalDistanceMeters": int(total_steps * 0.78),
-                "activeKilocalories": active_kcal, "bmrKilocalories": 1690,
+                "activeKilocalories": active_kcal, "bmrKilocalories": int(1690 * done),
                 "restingHeartRate": int(rest_hr), "minHeartRate": int(hr_min), "maxHeartRate": int(hr_max),
                 "averageSpo2": float(round(rng.gauss(95.5, 0.8), 1)),
                 "highStressDuration": high_stress, "mediumStressDuration": medium_stress,
                 "lowStressDuration": low_stress, "restStressDuration": rest_stress,
                 "uncategorizedStressDuration": int(rng.randint(600, 3600)),
-                "sedentarySeconds": int(DAY - sleep_total - 3600 * (2.5 if active_day else 1.2)),
-                "activeSeconds": int(3600 * (2.5 if active_day else 1.2)),
-                "highlyActiveSeconds": int(3600 * (1.0 if active_day else 0.2)),
+                "sedentarySeconds": max(0, int(DAY * done - sleep_total - 3600 * (2.5 if active_day else 1.2) * done)),
+                "activeSeconds": int(3600 * (2.5 if active_day else 1.2) * done),
+                "highlyActiveSeconds": int(3600 * (1.0 if active_day else 0.2) * done),
                 "sleepingSeconds": sleep_total,
-                "moderateIntensityMinutes": int(rng.randint(10, 40)),
-                "vigorousIntensityMinutes": int(rng.randint(30, 60) if active_day else rng.randint(0, 10)),
+                "moderateIntensityMinutes": int(rng.randint(10, 40) * done),
+                "vigorousIntensityMinutes": int((rng.randint(30, 60) if active_day else rng.randint(0, 10)) * done),
                 "bodyBatteryHighestValue": int(clamp(60 + sleep_total / 900, 40, 100)),
                 "bodyBatteryLowestValue": int(clamp(bb, 5, 60)),
                 "bodyBatteryChargedValue": int(rng.randint(30, 70)),
                 "bodyBatteryDrainedValue": int(rng.randint(40, 80)),
-                "floorsAscended": float(rng.randint(12, 30) if active_day else rng.randint(2, 14)),
+                "floorsAscended": float(int((rng.randint(12, 30) if active_day else rng.randint(2, 14)) * done)),
             })
 
         # --- one workout on active days -------------------------------------

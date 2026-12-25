@@ -66,6 +66,7 @@ services:
     image: grafana/grafana:13.2.5@sha256:9f7aa1e1e3246aade5792d35a738049f7f32f89cd51d1956cf426a4e86268a84
     network_mode: host
     environment:
+      GOMEMLIMIT: 800MiB
       GF_SERVER_HTTP_ADDR: 127.0.0.1
       GF_SERVER_HTTP_PORT: "13300"
       # Read-only demo: anonymous visitors are Viewers, there is no login form.
@@ -101,6 +102,5 @@ services:
     deploy:
       resources:
         limits:
-          # Measured: about 500 MiB with the Garmin dashboard open, because its
-          # database lives in RAM (tmpfs counts towards the limit).
-          memory: 768M
+          # As in the real module: compose.garmin.yaml says why.
+          memory: 1G
