@@ -128,6 +128,26 @@ jobs by hand.
 `.tar.gz` with the stack stopped; it is the tool for moving a deployment
 ([page 13](13-monitoring.md)), not for daily backups.
 
+- **`<project>_influxdb-data` is health data** and the places where you train,
+  and the archive is **not encrypted** (mode 600 only). Encrypt it before it
+  leaves the machine: `gpg --symmetric <file>`, or use the restic backup above.
+- **The Garmin tokens are left out**: they open the Garmin account without a
+  password. `--with-tokens` includes them, for moving to another machine
+  without a new login. Copy that archive over SSH, delete it at both ends
+  afterwards, and never run the fetcher in two places with the same tokens.
+
+To restore one of these archives, with the stack stopped and into an **empty**
+volume (check first: this writes into it):
+
+```sh
+cd <folder> && sha256sum -c <archive>.sha256
+docker run --rm --network none -v <project>_influxdb-data:/v -v "$PWD":/in:ro busybox:1.37.0 \
+  sh -c '[ -z "$(ls -A /v)" ] && tar xzpf "/in/$1" -C /v' _ <archive>
+```
+
+`tar` keeps owners and modes. Tested with a month of invented data
+(2026-12-25): archived, unpacked into a new InfluxDB, same number of points.
+
 ## Undo
 
 `sudo systemctl disable --now homelab-backup.timer homelab-restore-test.timer`,
