@@ -10,9 +10,13 @@ machine.
 
 ![Garmin dashboard, intraday view (invented demo data)](docs/images/garmin-intraday.png)
 
-| Server health (real machine, overview) | Garmin, one year (invented demo data) |
+| Training and recovery (invented demo data) | Garmin, one year (invented demo data) |
 |---|---|
-| ![Server overview](docs/images/server-overview.png) | ![Garmin long-term](docs/images/garmin-long-term.png) |
+| ![Readiness, load, status, HRV and a route without a map](docs/images/garmin-training.png) | ![Garmin long-term](docs/images/garmin-long-term.png) |
+
+Server health (real machine, overview):
+
+![Server overview](docs/images/server-overview.png)
 
 The server was set up to host Sound Archive, a personal audio project with a
 map, which is paused until the storage grows. This repository documents the
@@ -29,6 +33,9 @@ make demo COMPOSE_PROJECT_NAME=homelab-dev           # then open http://127.0.0.
 ```
 
 A year of **invented** Garmin-like data and both dashboards, read-only, in RAM.
+It imitates a modern high-end watch; what your panels show depends on your
+model ([data coverage](docs/GARMIN.md#data-coverage)), and `DEMO_PROFILE=fr235`
+imitates an old one.
 `make demo-down COMPOSE_PROJECT_NAME=homelab-dev` removes it.
 
 ## How it fits together
@@ -37,7 +44,7 @@ A year of **invented** Garmin-like data and both dashboards, read-only, in RAM.
 flowchart LR
   ex["node_exporter + RAPL + textfile collectors"] --> prom["Prometheus"]
   prom --> graf["Grafana :3000<br/>Server (MSI) · Garmin"]
-  gc(("Garmin Connect")) -. "session tokens only" .-> fetch["garmin-grafana fetcher"]
+  gc(("Garmin Connect")) -. "session tokens only" .-> fetch["garmin-grafana fetcher<br/>+ request guard"]
   fetch --> influx["InfluxDB"]
   influx -- "read-only account" --> graf
   graf -- "tailscale serve (tailnet only)" --> you["your devices"]
@@ -47,7 +54,7 @@ flowchart LR
 
 Everything listens on `127.0.0.1`; images, upstream code, packages and CI
 actions are pinned; the Garmin password is never stored and the fetcher stops
-instead of retrying a login; the training agent and its model run with no
+instead of retrying a login, and at the first sign of a rate limit; the training agent and its model run with no
 network at all. Why: [docs/decisions/](docs/decisions/).
 
 ## Repository map
@@ -55,7 +62,7 @@ network at all. Why: [docs/decisions/](docs/decisions/).
 | Path | What |
 |---|---|
 | [stacks/monitoring/](stacks/monitoring/) | node_exporter, RAPL exporter, textfile collector, Prometheus, Grafana; optional `pvpc` and `apphealth` profiles |
-| [stacks/garmin/](stacks/garmin/) | InfluxDB, fetcher built from a pinned commit, one-shot login, vendored dashboard, demo, offline tests |
+| [stacks/garmin/](stacks/garmin/) | InfluxDB, fetcher built from a pinned commit with a request guard, profiles per kind of watch, one-shot login, derived dashboard, demo, offline tests |
 | [stacks/coach/](stacks/coach/) | the local training agent: read-only tools, question loop with llama.cpp, activity analysis, weekly plan, evaluation, offline tests ([runbooks 19–21](docs/runbook/19-training-agent.md)) |
 | [docs/runbook/](docs/runbook/) | installing and configuring the server, step by step |
 | [docs/](docs/) | [ARCHITECTURE](docs/ARCHITECTURE.md) · [SECURITY](docs/SECURITY.md) · [GARMIN](docs/GARMIN.md) · [lessons](docs/lessons.md) · [ROADMAP_LOCAL_LLM](docs/ROADMAP_LOCAL_LLM.md) · [ROADMAP](docs/ROADMAP.md) · [PUBLISH_CHECKLIST](docs/PUBLISH_CHECKLIST.md) |
@@ -72,7 +79,8 @@ medical advice — neither the dashboards nor the training agent, whose answers
 and plans come from a small local model and a set of rules
 ([ROADMAP_LOCAL_LLM.md](docs/ROADMAP_LOCAL_LLM.md)).
 
-**Not verified:** the training agent's analysis of a real activity and its Sunday plan timer
+**Not verified:** the Garmin module's profile for a modern watch (fēnix 8 class) with a real one:
+only offline tests and invented data so far. Also the training agent's analysis of a real activity and its Sunday plan timer
 (questions on real data, a plan made by hand and the 15-minute timer are). No off-site backups yet. Alerts go
 to a phone through ntfy, and an outside heartbeat says when the server itself is down; in a
 power cut it powers off cleanly and boots by itself when the power returns

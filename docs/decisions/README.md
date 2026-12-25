@@ -60,3 +60,4 @@ Statuses: **in force**, **executed** (a one-off action that was done),
 | [0047](0047-second-backup-repository.md) | A second backup repository, copied from the first | ready; postponed until there is an external disk |
 | [0048](0048-software-watchdog.md) | The software watchdog, because the chipset's does not reset this laptop | in force, verified on the server (back in 102 s) |
 | [0049](0049-volumes-of-other-apps-in-the-backup.md) | Files of other apps in the nightly backup, from their Docker volumes | in force |
+| [0053](0053-garmin-module-for-a-modern-watch.md) | The Garmin module for a modern watch (fēnix 8 class): profiles, a request guard, a longer interval | ready, tested offline; not deployed, not verified with the real watch |

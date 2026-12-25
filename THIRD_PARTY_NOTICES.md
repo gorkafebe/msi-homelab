@@ -31,6 +31,12 @@ commit, Python packages by version **and** sha256. Nothing uses `latest`.
      panel (no plugin download). The view differs: upstream shows hour of day against day; the
      built-in panel shows day against buckets of the hourly value (description on each panel).
   6. Fixed uid (`garmin-stats`), title, tags; `id` and `version` reset for provisioning.
+  7. Added: the variable "Watch" (`Device`), and its filter in every query on the fetcher's data.
+  8. Added panels: data freshness (101, 102), training and recovery (111-117), "Route (no map)" (121),
+     "Running form and power" (122), "Strength sets" (123), "Floors climbed" (131), with their rows
+     (100, 110).
+  9. Moved into a folded row, "Requires an accessory or another integration" (140): "Weight" and
+     "Battery Level". The other panels shift down to make room.
 
 The BSD 3-Clause conditions are met by keeping the copyright notice and license text next to the
 copied files and by not using the author's name to promote this project.

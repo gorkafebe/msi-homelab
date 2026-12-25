@@ -26,7 +26,7 @@ figures are computed by code, and which was evaluated on invented data
 | Area | Gap | Risk |
 |---|---|---|
 | Backups | every copy on the server's own SSD | **high** — one disk failure loses the history; accepted for now, revisited within weeks |
-| Garmin | token refresh not seen yet; the running fetcher predates the SIGTERM fix | medium |
+| Garmin | the profiles, the request guard and the new panels are tested offline only, not with a modern watch ([0053](decisions/0053-garmin-module-for-a-modern-watch.md)) | medium |
 | Alerts | no dead man's switch: an outage is silent | medium |
 | Training load | the load signal is a 7-day / 28-day ratio (an acute:chronic workload ratio), a measure the research has largely discredited ([below](#why-not-the-acutechronic-ratio)) | medium — a misleading signal |
 | Heart-rate zones | from an estimated maximum, not a test | medium — zones may be off |
@@ -170,8 +170,11 @@ decision page.
 
 **Goal:** use what a newer Garmin records, without code changes for each field.
 
-The fetcher already stores sleep, HRV, body battery and training readiness
-for devices that record them. The tools detect what exists (`data_coverage`),
+**Done, offline (2026-12-25):** the module fetches and shows what a modern watch
+records, with a limit on requests ([0053](decisions/0053-garmin-module-for-a-modern-watch.md)).
+**Next:** deploy it, check it with the first real data, and only then the agent
+([design](ROADMAP_LOCAL_LLM.md#with-a-modern-watch-design-only-2026-12-25)).
+ The tools detect what exists (`data_coverage`),
 the readiness facts add HRV against its own baseline (e.g. 7-day mean against
 60-day normal range), and climbing activity types are confirmed with real
 data.
@@ -181,7 +184,6 @@ data.
 - **Backups off the SSD:** an external disk and an encrypted off-site copy
   with restic (`restic copy`), restore test extended to both.
 - **Dead man's switch** (runbook 18, step 4).
-- Garmin token refresh verified; the fetcher recreated with the SIGTERM fix.
 - A restore drill of the agent's private files.
 
 ## Phase 9 — The public repository
