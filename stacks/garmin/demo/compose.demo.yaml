@@ -48,9 +48,11 @@ services:
     security_opt: ["no-new-privileges:true"]
     restart: "no"
     profiles: [seed]
-    command: ["python3", "-I", "/seed.py", "--url", "http://127.0.0.1:18086", "--days", "365", "--bootstrap"]
+    command: ["python3", "-I", "/seed.py", "--url", "http://127.0.0.1:18086", "--days", "${DEMO_DAYS:-365}", "--bootstrap"]
     environment:
       PYTHONDONTWRITEBYTECODE: "1"
+      # fenix8 (default), or fr235 for what an old watch records.
+      DEMO_PROFILE: ${DEMO_PROFILE:-fenix8}
       INFLUXDB_ADMIN_PASSWORD: ${INFLUXDB_ADMIN_PASSWORD:?run scripts/init-env.sh first}
       INFLUXDB_WRITE_PASSWORD: ${INFLUXDB_WRITE_PASSWORD:?run scripts/init-env.sh first}
       INFLUXDB_READ_PASSWORD: ${INFLUXDB_READ_PASSWORD:?run scripts/init-env.sh first}
