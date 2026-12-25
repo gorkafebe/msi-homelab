@@ -9,7 +9,9 @@
 #   - Python dependencies installed with `uv sync --locked` from upstream's
 #     uv.lock, which records a sha256 for every package, so a tampered or
 #     changed package fails the build;
-#   - our wrapper as the entry point (no credentials, no login loops).
+#   - our wrapper as the entry point (no credentials, no login loops);
+#   - our guard around the upstream script (request limits; the script itself
+#     is not modified).
 # The base image tags/digests and the commit are listed in
 # THIRD_PARTY_NOTICES.md.
 
@@ -40,5 +42,6 @@ COPY --chown=appuser:appuser --from=build /app/.venv /app/.venv
 COPY --chown=appuser:appuser --from=build /upstream/src /app/
 COPY --chmod=755 wrapper.sh /usr/local/bin/garmin-fetch-wrapper
 COPY --chmod=644 runner.py /usr/local/bin/garmin-fetch-runner
+COPY --chmod=644 guard.py /usr/local/bin/garmin-fetch-guard
 USER appuser
 ENTRYPOINT ["/bin/sh", "/usr/local/bin/garmin-fetch-wrapper"]

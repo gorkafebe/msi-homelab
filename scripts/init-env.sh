@@ -65,3 +65,4 @@ chmod 600 "$tmp"
 mv -f "$tmp" "$target"
 trap - EXIT INT TERM
 echo "${mode}d $(basename -- "$target") (mode 600), ${added} key(s) written; values not shown."
+case "$added" in 0) ;; *) echo "Garmin module (optional): choose GARMIN_PROFILE (stacks/garmin/profiles/) and your GARMIN_USER_TIMEZONE in it." ;; esac

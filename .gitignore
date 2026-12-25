@@ -11,6 +11,7 @@ garmin_tokens.json
 **/garminconnect-tokens/
 **/.garminconnect/
 AUTH_FAILED
+stacks/garmin/profiles/local.env
 
 # Local denylist used by scripts/audit-public.sh: it contains the real values
 # (host name, addresses...) that must never be published.
