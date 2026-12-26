@@ -88,7 +88,9 @@ services:
   garmin-fetch:
     # Built locally from the pinned upstream commit (stacks/garmin/fetcher/).
     build: ../garmin/fetcher
-    image: msi-homelab/garmin-fetch:2e9ecadb
+    # "-g1": the first version with guard.py. The previous tag stays on the
+    # machine, so going back is only a matter of the compose file.
+    image: msi-homelab/garmin-fetch:2e9ecadb-g1
     pull_policy: build
     restart: unless-stopped
     # Needs the internet (Garmin) and InfluxDB on 127.0.0.1. Host network is
@@ -104,6 +106,10 @@ services:
     # password, it gets end-of-file and stops instead of waiting.
     stdin_open: false
     tty: false
+    # What to fetch and how often: a versioned preset without secrets, chosen
+    # with GARMIN_PROFILE in .env (stacks/garmin/profiles/README.md).
+    env_file:
+      - ../garmin/profiles/${GARMIN_PROFILE:-fenix8}.env
     environment:
       INFLUXDB_HOST: 127.0.0.1
       INFLUXDB_PORT: ${INFLUXDB_PORT:-8086}
@@ -111,11 +117,10 @@ services:
       INFLUXDB_PASSWORD: ${INFLUXDB_WRITE_PASSWORD:?run scripts/init-env.sh first}
       INFLUXDB_DATABASE: GarminStats
       TOKEN_DIR: /home/appuser/.garminconnect
-      USER_TIMEZONE: ${GARMIN_USER_TIMEZONE:-UTC}
+      USER_TIMEZONE: ${GARMIN_USER_TIMEZONE:-Etc/UTC}
       # Never tag data with the account's name, never keep FIT/TCX copies.
       TAG_MEASUREMENTS_WITH_USER_EMAIL: "False"
       KEEP_FIT_FILES: "False"
-      UPDATE_INTERVAL_SECONDS: "300"
       LOG_LEVEL: INFO
       # Deliberately absent: GARMINCONNECT_EMAIL, GARMINCONNECT_BASE64_PASSWORD.
       # The wrapper also unsets them in case they are ever added here.
@@ -161,6 +166,8 @@ services:
   # and the "Garmin" folder. Compose merges these lists with the base file.
   grafana:
     environment:
+      # Go frees memory harder from here on, before the limit below kills it.
+      GOMEMLIMIT: 800MiB
       INFLUXDB_PORT: ${INFLUXDB_PORT:-8086}
       INFLUXDB_READ_PASSWORD: ${INFLUXDB_READ_PASSWORD:?run scripts/init-env.sh first}
     volumes:
@@ -170,16 +177,16 @@ services:
     deploy:
       resources:
         limits:
-          # 512M in the base file. The Garmin dashboard has about 60 panels and
-          # its queries add memory; the demo Grafana reached about 500 MiB
-          # (with its database in RAM). 768M leaves room. Not measured on the
-          # real panel: see docs/GARMIN.md.
-          memory: 768M
+          # 512M in the base file. Drawing the whole Garmin dashboard over
+          # three years of invented data took up to 820 MiB; with 768M it
+          # touched the limit (docs/GARMIN.md, "Size, memory and retention").
+          memory: 1G
 
 volumes:
   # Time series written by the fetcher (health data: stays on this machine).
   influxdb-data:
-  # garmin_tokens.json (session tokens) and the fetcher's hold marker.
+  # garmin_tokens.json (session tokens), the fetcher's hold marker and the
+  # count of today's requests.
   garmin-tokens:
   # InfluxDB's Unix socket (no data in it).
   influxdb-socket:

@@ -4,6 +4,8 @@
 # loop of login attempts.
 #
 # Rules (docs/GARMIN.md, "Why the fetcher never retries a login"):
+#   0. Settings the guard does not accept (guard.py --check: an unknown name in
+#      FETCH_SELECTION, a number out of range) -> HOLD, no marker, no traffic.
 #   1. No usable token file  -> HOLD (no network traffic at all).
 #   2. A hold marker exists  -> HOLD (a previous run failed; a human decides).
 #   3. Wait up to NET_WAIT_SECONDS (180) for Garmin's API name to resolve; if
@@ -16,6 +18,8 @@
 #      normally stable), then HOLD for "network" without a marker. Any other
 #      exit: write the marker and HOLD. A fetcher that had run for
 #      NET_RETRY_RESET_SECONDS (600) gets the full set of retries again.
+#   The fetcher runs inside guard.py, which stops it at the first 429/427, a
+#   refused token or the daily limit of requests, and writes the marker itself.
 #   No retry can send a password: the container has none; only the tokens.
 #
 # HOLD = log one line, then sleep forever. The container keeps running, so
@@ -31,6 +35,8 @@ TOKEN_DIR=${TOKEN_DIR:-/home/appuser/.garminconnect}
 TOKEN_FILE="$TOKEN_DIR/garmin_tokens.json"
 MARKER="$TOKEN_DIR/fetcher.hold"
 STATE=/tmp/hold-reason
+GUARD=${FETCHER_GUARD:-/usr/local/bin/garmin-fetch-guard}
+GUARD_REASON=/tmp/guard-reason
 
 log() { printf '%s garmin-fetch-wrapper: %s\n' "$(date -u +%FT%TZ)" "$*"; }
 
@@ -44,11 +50,15 @@ hold() {
   while :; do sleep 3600 & wait $!; done
 }
 
-rm -f "$STATE"
+rm -f "$STATE" "$GUARD_REASON"
 
 # Credentials must never reach the fetcher: drop them even if someone added
 # them to the environment by mistake (the upstream code would use them).
 unset GARMINCONNECT_EMAIL GARMINCONNECT_BASE64_PASSWORD GARMINTOKENS
+
+if ! python -I "$GUARD" --check; then
+  hold "$(cat "$GUARD_REASON" 2>/dev/null || echo "configuration: the settings check failed")"
+fi
 
 # Every check below only looks at local files; a failing one holds without any
 # network traffic. The messages say which case it is, never what the file holds.
@@ -137,12 +147,15 @@ while :; do
   log "token file present; starting the fetcher (stdin closed, no credentials in the environment)"
   started=$(date +%s)
   rm -f "$TAIL"
-  python -I "$RUNNER" "$TAIL" python garmin_grafana/garmin_fetch.py </dev/null &
+  python -I "$RUNNER" "$TAIL" python -I "$GUARD" garmin_grafana/garmin_fetch.py </dev/null &
   child=$!
   wait "$child"
   rc=$?
   [ "$stopping" -eq 0 ] || stopped
   child=
+  if [ -s "$GUARD_REASON" ]; then
+    hold "$(cat "$GUARD_REASON")"   # stopped on purpose; the guard wrote the marker
+  fi
   ran=$(( $(date +%s) - started ))
   network_failure || break
   if [ "$ran" -ge "$RESET_AFTER" ]; then

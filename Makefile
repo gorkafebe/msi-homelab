@@ -92,13 +92,17 @@ grafana-test: ## Alert rules and server dashboard in a throwaway Grafana (no net
 	@scripts/test-grafana.sh
 
 garmin-build: ## Build the fetcher and one-shot login images (pinned sources)
-	@docker build -q -t msi-homelab/garmin-fetch:2e9ecadb stacks/garmin/fetcher
+	@docker build -q -t msi-homelab/garmin-fetch:2e9ecadb-g1 stacks/garmin/fetcher
 	@docker build -q -t msi-homelab/garmin-login:0.3.20 stacks/garmin/login
 
 garmin-test: garmin-build ## Offline tests of the login script and the fetcher wrapper (no network)
 	@docker run --rm --network none --read-only --tmpfs /tmp \
 	  -v "$(CURDIR)/stacks/garmin/tests:/app/tests:ro" --entrypoint python \
 	  msi-homelab/garmin-login:0.3.20 -I /app/tests/test_login.py
+	@docker run --rm --network none --read-only --tmpfs /tmp \
+	  -v "$(CURDIR)/stacks/garmin:/garmin:ro" --entrypoint python \
+	  msi-homelab/garmin-fetch:2e9ecadb-g1 -I /garmin/tests/test_guard.py
+	@stacks/garmin/tests/test-token-roundtrip.sh
 	@stacks/garmin/tests/test-fetcher-wrapper.sh
 
 coach-test: ## Offline tests of the training agent's tools (throwaway InfluxDB, no network)

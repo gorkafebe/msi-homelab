@@ -243,15 +243,48 @@ Chromium virtual time to finish (`--virtual-time-budget=20000`). Two panels of
 the server dashboard still came out empty right after a reboot; they are kept
 out of published screenshots.
 
-### Grafana's memory includes its tmpfs
-The demo Grafana keeps its database in RAM; with the Garmin dashboard open it
-reached 507 of 512 MiB. **Fix:** 768M for the demo and for the real Grafana
-with the module.
+### Grafana's memory was the queries, not its tmpfs
+The demo Grafana reached 507 of 512 MiB with the Garmin dashboard open, and the
+database it keeps in RAM was blamed. Measured later: that database is 3 MB; the
+memory is the query results, and it grows with the time range (589 MiB for a
+year, 820 for three). **Fix:** 1G and `GOMEMLIMIT=800MiB`. **Lesson:** measure
+with the largest range you will ever open, and check the explanation too.
 
 ### "58 datasource references" were 202
 The upstream dashboard has 58 panel-level references to `${DS_GARMIN_STATS}`
 and 144 more inside queries. The transform script now expects exactly 202 and
 stops on any other count.
+
+## Garmin module and a new watch (2026-12-25)
+
+### Read what the dependency does on a refusal
+The pinned fetcher waits 30 minutes after a 429 and asks again, for ever, and
+after weeks without a sync asks for the whole gap at once. Nothing in its
+README says so; the source does. **Fix:** a guard around the unmodified file
+that counts requests and stops ([decision 0053](decisions/0053-garmin-module-for-a-modern-watch.md)).
+**Lesson:** for a service you have no permission to use, count the requests in
+the code before choosing what to switch on, and make the safe behaviour the default.
+
+### A typo that nobody reports
+Upstream looks for each name inside `FETCH_SELECTION` and ignores the ones it
+does not know: a mistyped measurement is simply missing. **Fix:** check the
+list against the names of the pinned version and refuse to start.
+
+### Data is tagged with the watch that synced last
+Not with the one that recorded it. After changing watch, fetching an old day
+again duplicates it under the new name. Found by reading the code, before it
+happened ([GARMIN.md](GARMIN.md#changing-watch)).
+
+### Tests must not depend on the user's uid
+CI runs as uid 1001, the container as 1000: a test file made by the host user
+passes in one place and fails in the other. **Fix:** a helper container creates
+the files with the owner they need, and the tests also run as 1001.
+
+### A Grafana panel without `pluginVersion` may be "migrated" to nothing
+A new XY chart written by hand said "No data" although its query was right:
+without a version, Grafana took the options for an old format. **Fix:** set
+`pluginVersion`. **Lesson:** a query that answers is not a panel that draws;
+look at every image.
 
 ## Working method
 

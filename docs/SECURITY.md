@@ -25,7 +25,8 @@ on any particular machine.
 | Grafana is compromised | it reads InfluxDB with a **read-only** account; it cannot change or delete health data | InfluxDB `SHOW GRANTS FOR garmin_reader` |
 | Garmin password leaks | it is never stored: typed once with `getpass` in a one-shot container; refused if found in the environment | `docker compose config` shows no `GARMINCONNECT_*` |
 | A login loop gets the account blocked | one login strategy, one attempt; the fetcher holds without network instead of retrying | `make garmin-test` |
-| Tokens leak | mode 600 in a 700 folder; not in backups; deletable ([GARMIN.md](GARMIN.md#delete-the-tokens)) | `ls -l` inside the volume |
+| Too many requests get the account blocked | a guard counts every request (at most 1000 a day, one second apart), asks every 30 minutes, limits catch-up and history, and stops at the first 429, 427 or authentication failure until a person releases it ([0053](decisions/0053-garmin-module-for-a-modern-watch.md)) | `make garmin-test`; `cat /tmp/guard-status.json` in the container |
+| Tokens leak | mode 600 in a 700 folder; not in the nightly backup, nor in `backup-volumes.sh` unless asked (`--with-tokens`); deletable ([GARMIN.md](GARMIN.md#delete-the-tokens)) | `ls -l` inside the volume |
 | Backups read or changed by someone else | restic encrypts and authenticates every snapshot; repository in a 700 folder, key file mode 600 outside the repository; the monthly restore test reads every byte back ([0031](decisions/0031-nightly-restic-without-stopping.md)) | `journalctl -u homelab-restore-test` |
 | Prometheus' admin API (needed for snapshots) deletes history | bound to `127.0.0.1` like every other port; only processes on this machine reach it | `ss -tlnp \| grep 9090` |
 | Alert texts reveal something private | the channel (ntfy, Telegram or e-mail) is a third party: rule texts carry component names and numbers only; the optional dead man's switch receives only a ping ([0033](decisions/0033-grafana-alerting-provisioned.md)) | `grep summary stacks/monitoring/grafana/provisioning/alerting/rules.yaml` |
@@ -36,7 +37,7 @@ on any particular machine.
 | Secrets or personal data published in this repository | `.gitignore`; `scripts/audit-public.sh` on every commit and on the whole history (local denylist, addresses, `*.ts.net`, MAC, e-mails, gitleaks); screenshots from invented data | [PUBLISH_CHECKLIST.md](PUBLISH_CHECKLIST.md) |
 | A tampered image or package | images pinned by tag **and** digest; the fetcher built from a pinned commit with upstream's hashed lock file; the login image installs with `pip --require-hashes`; CI actions pinned to commit SHAs | `THIRD_PARTY_NOTICES.md` |
 | A container escapes its limits | unprivileged users, `cap_drop: ALL`, read-only root filesystems, `no-new-privileges`, memory limits (exceptions documented: node_exporter mounts `/` read-only; the RAPL exporter is root without capabilities) | `docker inspect` |
-| Dashboards load third-party content | map tiles and external images removed from the Garmin dashboard; Grafana's update checks, news, gravatar and plugin downloads off | browser network tab |
+| Dashboards load third-party content | map tiles and external images removed from the Garmin dashboard (routes are drawn without a map: a tile server would learn where you run); Grafana's update checks, news, gravatar and plugin downloads off | browser network tab |
 
 ## Known limits — not protected
 
@@ -51,6 +52,10 @@ on any particular machine.
 - **Plain HTTP inside the tailnet**: encrypted by WireGuard, but Grafana's cookie
   is not marked `Secure`.
 - **Unofficial Garmin access** may breach Garmin's terms; Garmin may block it.
+  The limits above are careful guesses: Garmin publishes none.
+- **A modern watch says more**: sleep stages, HRV, stress and precise routes
+  (home included) are in one database. Anyone with its archive, or a Grafana
+  login, sees them.
 - **Third-party code**: the fetcher runs upstream code with the writer account
   and access to your Garmin session; it is pinned and reviewed only partially
   (login, token handling, network use).

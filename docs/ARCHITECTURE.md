@@ -54,7 +54,7 @@ flowchart LR
 | textfile-gen → tmpfs → node-exporter | GPU power state, fans, charge limits, throttling, updates | every 15 s |
 | public price API → price-fetch → tmpfs (optional) | electricity price | every 15 min |
 | blackbox-exporter → a local web app (optional) | GET health URLs | every 30 s |
-| Garmin Connect → garmin-fetch → InfluxDB | health data, activities | every 5 min, only with valid tokens |
+| Garmin Connect → garmin-fetch → InfluxDB | health data, activities | asks every 30 min, only with valid tokens; at most 1000 requests a day |
 | Prometheus, InfluxDB → Grafana | queries when a chart is drawn | on demand |
 | InfluxDB (Unix socket) → training agent ↔ local model | fixed read-only queries; the model sees only what the tools return | per question; one pass every 15 min (new activities); Sunday evening (plan) |
 | host scripts → Prometheus (loopback) and the textfile folder | each agent job's energy: two counter samples, the idle power, the price; generic counters per kind (`coach.prom`) | per job |
@@ -81,7 +81,7 @@ flowchart LR
 | `<project>_grafana-data` | Grafana's database | yes |
 | `<project>_textfile-gen` | `.prom` files | tmpfs, 1 MB, rebuilt at start |
 | `<project>_influxdb-data` | Garmin time series | yes |
-| `<project>_garmin-tokens` | session tokens, hold marker | yes |
+| `<project>_garmin-tokens` | session tokens, hold marker, count of today's requests | yes |
 | `<project>_influxdb-socket` | InfluxDB's Unix socket, for the training agent | no data in it |
 
 The volume **keys** match the original deployment, so the same project name
@@ -108,8 +108,8 @@ adopts its history ([decision 0024](decisions/0024-adopt-existing-volumes.md)).
 Measured on the original deployment (2026-11-02/03, idle): Grafana ~210–250 MiB,
 Prometheus ~40–60 MiB, node_exporter ~10 MiB; Prometheus grows ~15.5 MB/day.
 Measured in the demo (2026-11-26): InfluxDB ~240–280 MiB with a year of invented
-data (28 MB on disk); Grafana ~500 MiB with its database in RAM. The Garmin
-module on the real panel: **not measured**. Training agent (2026-12-01): the
+data (28 MB on disk); Grafana up to 820 MiB drawing three years of
+the Garmin dashboard at once ([GARMIN.md](GARMIN.md#size-memory-and-retention)). Training agent (2026-12-01): the
 model takes about 3 GB of process memory plus its file in the page cache while
 it runs (it is stopped after each job), 34–39 W of CPU package power while
 computing and nothing when idle ([ROADMAP_LOCAL_LLM.md](ROADMAP_LOCAL_LLM.md)).

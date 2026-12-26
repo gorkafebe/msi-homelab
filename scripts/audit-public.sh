@@ -141,8 +141,14 @@ echo "== 5. gitleaks"
 if command -v docker >/dev/null 2>&1; then
   if [ "$mode" = --history ] || [ "$mode" = --all ]; then
     if git rev-parse -q --verify HEAD >/dev/null; then
-      docker run --rm --network none -v "$root:/repo:ro" "$GITLEAKS_IMAGE" \
-        git /repo --no-banner --redact --log-level warn || bad "gitleaks (history)"
+      # In a git worktree the history lives in the main checkout: mount it at the
+      # same path. gitleaks ends with 0 even when git fails, so "no leaks" only
+      # counts if it says how many commits it read.
+      gitdir=$(git rev-parse --path-format=absolute --git-common-dir)
+      docker run --rm --network none -v "$root:/repo:ro" -v "$gitdir:$gitdir:ro" "$GITLEAKS_IMAGE" \
+        git /repo --no-banner --no-color --redact --log-level info >"$work/gitleaks.log" 2>&1 || bad "gitleaks (history)"
+      grep -v 'unable to parse remote URL' "$work/gitleaks.log" | sed 's/^/  /'
+      grep -qE '[1-9][0-9]* commits scanned' "$work/gitleaks.log" || bad "gitleaks read no commits"
     fi
   fi
   if [ "$mode" != --history ]; then

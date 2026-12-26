@@ -131,6 +131,41 @@ on kernel 6.8 ([decision 0040](decisions/0040-gpu-nvk-rejected-on-kernel-6-8.md)
   efficiency, resting-heart-rate and load signals); every tool result says
   what is missing. No bulk export of the health data into the prompt.
 
+## With a modern watch (design only, 2026-12-25)
+
+A fēnix 8 class watch adds data the agent does not use yet. **Nothing in this
+section is built**, and none of it was tried with real data. Sound order: let
+the data arrive for some weeks, then add one tool at a time and re-run the
+[evaluation](#evaluation-verified-2026-12-01) on invented data that includes it.
+
+| Data (measurement) | What the code would compute | What the model gets |
+|---|---|---|
+| overnight HRV (`SleepSummary`) | 7-night mean against the wearer's own 60-night range | "below / within / above your range", both figures |
+| sleep (`SleepSummary`) | duration, score, deep and REM share, last night and 7-night mean | 4–6 figures, never the stages minute by minute |
+| stress and Body Battery (`DailyStats`) | daily high-stress time, highest and lowest level, trend | one line per day, at most 7 |
+| readiness, training status and load (`TrainingReadiness`, `TrainingStatus`) | Garmin's own score and its factors, **shown as Garmin's**, next to the agent's fitness/fatigue/form | score, the two weakest factors, status |
+| running power and form (`ActivityGPS`) | means per lap, drift between halves | a few figures per run |
+
+- **Minimisation:** summaries only; no intraday series, no coordinates, no place
+  names, no account or device identifiers in the prompt. A question about sleep
+  does not read activities.
+- **Nothing leaves the machine:** the same isolation as today (no network, Unix
+  sockets, read-only account). The fixed push texts stay as they are: health
+  figures never go through ntfy because of this.
+- **Missing is not zero:** a night without the watch, the first three weeks
+  without an HRV range or a feature that is off must come out as "no data".
+- **Two watches:** the tools do not filter by `Device` today; baselines must
+  start again on the day of the change, not mix sensors.
+- **Conflicts:** Garmin's readiness and the agent's own signals will disagree at
+  times. The code shows both; the rules keep deciding the plan. No diagnosis:
+  an unusual HRV or SpO2 leads to "rest or see a professional", never to a cause.
+- **Room:** these facts add an estimated 300–500 tokens per question, 5–10 s
+  more on this CPU. If the GPU were used one day, its **6 GiB** of VRAM hold a 4 B
+  model with 4-bit weights (3.0 GB) and 8 K of context with margin; the 9 B
+  model (6.2 GB) does not fit whole. *Estimates, not measured.* The proprietary
+  NVIDIA driver is **still not installed**; that is the owner's decision ([above](#the-decision-that-is-still-open-the-nvidia-driver),
+  [0015](decisions/0015-power-saving-no-proprietary-driver.md)).
+
 ## Where garmin-givemydata would fit
 
 [garmin-givemydata](https://github.com/nrvim/garmin-givemydata) (AGPL-3.0)

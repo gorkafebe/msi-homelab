@@ -1,12 +1,17 @@
 #!/bin/sh
 # Archive the persistent volumes of a monitoring deployment, read-only.
 #
-#   scripts/backup-volumes.sh <compose-project> [destination-folder]
+#   scripts/backup-volumes.sh [--with-tokens] <compose-project> [destination-folder]
 #   scripts/backup-volumes.sh msi-monitor ~/backups
 #
 # What it archives: <project>_prometheus-data (metric history) and
 # <project>_grafana-data (Grafana's database: users, preferences) and, if the
-# Garmin module is installed, <project>_influxdb-data and <project>_garmin-tokens.
+# Garmin module is installed, <project>_influxdb-data: HEALTH DATA, and the
+# places where you train. Keep that archive on the machine or encrypt it first;
+# the script says so when it makes one.
+# <project>_garmin-tokens is NOT archived unless you ask with --with-tokens: it
+# is access to your Garmin account without a password, and an old copy of it
+# may no longer work anyway.
 # textfile-gen is NOT archived: it is a 1 MB tmpfs in RAM, rewritten within
 # seconds of every start.
 #
@@ -17,16 +22,21 @@
 # Consistency: Prometheus' write-ahead log and Grafana's SQLite file can be
 # caught half-written while the services run. The script therefore refuses
 # while any running container uses one of the volumes, and prints the command
-# to stop the stack first (and to start it again afterwards). The archive of
-# garmin-tokens contains account session tokens: keep it as private as the
-# .env file (the script sets mode 600 on every archive).
+# to stop the stack first (and to start it again afterwards). Every archive
+# has mode 600.
 set -eu
 
 IMAGE="busybox:1.37.0@sha256:a7dbc319b1438115a207e11930dc4bb3e643dcb3ec0bdd694bb36cd8fad289ec"
 
+usage="usage: $0 [--with-tokens] <compose-project> [destination-folder]"
+keys="prometheus-data grafana-data influxdb-data"
+case "${1:-}" in
+  --with-tokens) keys="$keys garmin-tokens"; shift ;;
+  -*) echo "$usage" >&2; exit 2 ;;
+esac
 project=${1:-}
 dest=${2:-"$HOME/backups"}
-[ -n "$project" ] || { echo "usage: $0 <compose-project> [destination-folder]" >&2; exit 2; }
+[ -n "$project" ] || { echo "$usage" >&2; exit 2; }
 
 umask 077
 mkdir -p "$dest"
@@ -34,7 +44,7 @@ dest=$(CDPATH='' cd -- "$dest" && pwd)
 stamp=$(date -u +%Y%m%dT%H%M%SZ)
 
 volumes=""
-for key in prometheus-data grafana-data influxdb-data garmin-tokens; do
+for key in $keys; do
   v="${project}_${key}"
   if docker volume inspect "$v" >/dev/null 2>&1; then
     volumes="$volumes $v"
@@ -67,5 +77,14 @@ for v in $volumes; do
     _ "$out" "$(id -u):$(id -g)"
   ( cd "$dest" && sha256sum "$out" >"$out.sha256" && chmod 600 "$out.sha256" )
   echo "archived $v -> $dest/$out ($(du -h "$dest/$out" | cut -f1))"
+  case "$v" in
+    *_influxdb-data) echo "  PRIVATE: health data and training places, not encrypted. Encrypt it before it leaves this machine." ;;
+    *_garmin-tokens) echo "  SECRET: whoever has this file can use your Garmin account. Delete it as soon as it has served its purpose." ;;
+  esac
 done
+case "$keys" in *garmin-tokens*) ;; *)
+  if docker volume inspect "${project}_garmin-tokens" >/dev/null 2>&1; then
+    echo "not archived: ${project}_garmin-tokens (session tokens; --with-tokens includes them)"
+  fi ;;
+esac
 echo "Restore (not automatic): see docs/runbook/15-backups.md."
